@@ -3,7 +3,7 @@
 const base=Date.now()-performance.now(),raw=()=>(base+performance.now())/1000;let off=0;const clk=()=>raw()+off;
 const int=(v,a,b,d=a)=>Number.isInteger(v)&&v>=a&&v<=b?v:d,/* lo que se cuenta: si se pasa del tope, se queda en el tope */tope_=(v,b)=>Number.isInteger(v)?Math.min(b,Math.max(0,v)):0,M=i=>1<<i,rn=(a,b)=>a+Math.random()*(b-a),clon=o=>JSON.parse(JSON.stringify(o));
 let room=null,lobby=null,me=0,host=true,solo=true,mode='lobby',my={},rem={},partner=null,lostAt=0,code='',espera=0,S_=null,L=null,cola=[],nrq=0,visto=0;
-/* número de versión: los dos móviles tienen que llevar la misma */const VER=31;
+/* número de versión: los dos móviles tienen que llevar la misma */const VER=32;
 const mio=i=>solo||i==me,nom=i=>S_?.A.h[i]?.n||'';
 
 /* ---------- Héroes y guardado ---------- */
@@ -18,21 +18,23 @@ const heroe=h=>{const j=int(h?.j,0,3),o={u:String(h?.u||'').slice(0,12),n:String
 const A0=()=>({z:'pueblo',sx:150,dead:[],cg:0,co:0,du:0,it:{...Object.fromEntries([...OBK,...Object.keys(MAT)].map(k=>[k,0])),ga:1},eq:[],fl:{},h:[],m:[0,''],cap:2,sec:0});
 const bolsaEq=q=>Array.isArray(q)?q.filter(id=>typeof id=='string'&&Object.hasOwn(EQ,id)).slice(0,90):[];
 const aven=a=>{const o=A0();if(!a)return o;o.z=ZONAS[a.z]?a.z:'pueblo';o.sx={sendero:70,hondo:70,claro:70,ladera:70,cenizal:70,sala:70,paso:70,plata:70,fundicion:70,casona:70,tunel:70,asedio:70,presa:70,charca:70,cueva:70,colina:1430}[o.z]||150;o.co=tope_(a.co,9999);o.du=int(a.du,0,100);for(const i in o.it)o.it[i]=tope_(a.it?.[i],99);/* otra versión de la historia: se conservan héroes, monedas y cosas, y la aventura empieza de nuevo */if(a.cap===2)for(const f in a.fl)if(FLG.test(f)&&a.fl[f])o.fl[f]=1;if(o.fl.verdad)delete o.fl.secreto;if(o.fl.juicio)delete o.fl.ceniza;if(a.cap!==2)o.z='pueblo';o.eq=bolsaEq(a.eq);return o};
-const LLAVE='duo-bosque-rpg-1';let SAV={yo:null,co:null,A:null,t:0},nube=null,tg=0,prestado=false,ajena=false;/* ajena: sigo la aventura de otra persona, la mía no se pisa */// prestado: llevo al héroe de otra persona
-try{const s=JSON.parse(localStorage.getItem(LLAVE));if(s)SAV={yo:s.yo&&heroe(s.yo),co:s.co&&heroe(s.co),A:s.A&&aven(s.A),t:+s.t||0}}catch(e){}
-function guarda(){if(S_){const A=S_.A;/* si el invitado vuelve con cambios hechos fuera, no se pisan hasta que la partida los recoja */if(host||!((A.h[me].t||0)<(SAV.yo?.t||0)))SAV.yo=clon(A.h[me]);if(host)SAV.yo.t=Date.now();if(solo&&!prestado)SAV.co=clon(A.h[1-me]);const inv=!host||ajena,v=inv&&SAV.A,mx=(a,b)=>v?Math.max(a||0,b):b;SAV.A={cap:2,z:A.z,co:mx(v&&v.co,A.co),du:A.du,it:Object.fromEntries(Object.keys(A.it).map(q=>[q,mx(v&&v.it[q],A.it[q])])),eq:inv?SAV.A?.eq||[]:[...A.eq],fl:{...(inv?SAV.A?.fl:{}),...A.fl}};if(A.fl.secreto)delete SAV.A.fl.verdad;else if(A.fl.verdad)delete SAV.A.fl.secreto;if(A.fl.ceniza)delete SAV.A.fl.juicio;else if(A.fl.juicio)delete SAV.A.fl.ceniza}
+const LLAVE='duo-bosque-rpg-1';/* pa: los animales de quien juega conmigo, el último primero. Así puede entrar desde cualquier móvil sin tener nada guardado */const parejas=p=>Array.isArray(p)?p.filter(h=>h&&typeof h=='object').slice(0,3).map(heroe):[];let SAV={yo:null,co:null,A:null,t:0,pa:[]},nube=null,tg=0,prestado=false,ajena=false;/* ajena: sigo la aventura de otra persona, la mía no se pisa */// prestado: llevo al héroe de otra persona
+try{const s=JSON.parse(localStorage.getItem(LLAVE));if(s)SAV={yo:s.yo&&heroe(s.yo),co:s.co&&heroe(s.co),A:s.A&&aven(s.A),t:+s.t||0,pa:parejas(s.pa)}}catch(e){}
+function guarda(){if(S_){const A=S_.A;/* si el invitado vuelve con cambios hechos fuera, no se pisan hasta que la partida los recoja */if(host||!((A.h[me].t||0)<(SAV.yo?.t||0)))SAV.yo=clon(A.h[me]);if(host)SAV.yo.t=Date.now();if(solo&&!prestado)SAV.co=clon(A.h[1-me]);else if(host&&!ajena)SAV.pa=[clon(A.h[1]),...SAV.pa.filter(p=>p.u!=A.h[1].u)].slice(0,3);const inv=!host||ajena,v=inv&&SAV.A,mx=(a,b)=>v?Math.max(a||0,b):b;SAV.A={cap:2,z:A.z,co:mx(v&&v.co,A.co),du:A.du,it:Object.fromEntries(Object.keys(A.it).map(q=>[q,mx(v&&v.it[q],A.it[q])])),eq:inv?SAV.A?.eq||[]:[...A.eq],fl:{...(inv?SAV.A?.fl:{}),...A.fl}};if(A.fl.secreto)delete SAV.A.fl.verdad;else if(A.fl.verdad)delete SAV.A.fl.secreto;if(A.fl.ceniza)delete SAV.A.fl.juicio;else if(A.fl.juicio)delete SAV.A.fl.ceniza}
  SAV.t=Date.now();try{localStorage.setItem(LLAVE,JSON.stringify(SAV))}catch(e){}if(nube&&!tg)tg=setTimeout(()=>{tg=0;nube.set(clon(SAV)).catch(()=>{})},4000)}
 /* el invitado guarda y tiene su héroe al día en la red: si quien creó la partida recarga, lo recupera tal como está */
 const alDia=()=>{if(host||!S_)return;guarda();if(room&&JSON.stringify(my.h)!=JSON.stringify(SAV.yo))pub({h:SAV.yo})};
 const listo=new Promise(r=>addEventListener('DOMContentLoaded',r));
 (async()=>{await listo;try{const[db,us]=await Promise.all([window.claude?.use?.('db'),window.claude?.use?.('user')]),id=us&&await us.id();if(!db||!id)return;const d=db.doc('data/users/'+id+'/duo'),s=await d.get();
- if(s.exists){const v=s.data();if((+v.t||0)>SAV.t&&!S_&&$('cr').hidden){SAV={yo:v.yo&&heroe(v.yo),co:v.co&&heroe(v.co),A:v.A&&aven(v.A),t:+v.t};try{localStorage.setItem(LLAVE,JSON.stringify(SAV))}catch(e){}portada()}nube=d}else if(!s.metadata?.fromCache)nube=d;if(nube&&SAV.yo&&SAV.t>(+s.data?.()?.t||0))guarda()}catch(e){}})();
+ if(s.exists){const v=s.data();if((+v.t||0)>SAV.t&&!S_&&$('cr').hidden){SAV={yo:v.yo&&heroe(v.yo),co:v.co&&heroe(v.co),A:v.A&&aven(v.A),t:+v.t,pa:parejas(v.pa)};try{localStorage.setItem(LLAVE,JSON.stringify(SAV))}catch(e){}portada()}nube=d}else if(!s.metadata?.fromCache)nube=d;if(nube&&SAV.yo&&SAV.t>(+s.data?.()?.t||0))guarda()}catch(e){}})();
 
 /* ---------- Red ---------- */
 const pub=o=>{Object.assign(my,o);if(room)room.presence(o).catch(()=>{})};
 (async()=>{await listo;lobby=await window.claude?.use?.('room').catch(()=>null)??null;portada();if(!lobby)return;
  lobby.onPeers(({peers})=>{if(mode!='lobby')return;$('wl').replaceChildren(...peers.filter(p=>!p.sameTab&&/^[a-z]{4}$/.test(p.presence.wait||'')).slice(0,5).map(p=>{const b=document.createElement('button');b.textContent=`Unirme a ${String(p.presence.nm||'alguien').slice(0,12)}`;b.onclick=()=>join(p.presence.wait,false);return b}))},()=>{lobby=null;portada()})})();
 let pn=0,best=9,probes=0;
+/* el animal con el que entra la pareja: el que trae o el que tengo guardado, el que vaya más adelantado */
+function elige(x){const v=x?SAV.pa.find(p=>p.u===x.u):SAV.pa[0];if(!x)return clon(v);const n=heroe(x);if(!v)return n;if(vivido(n)>vivido(v)||n.t>v.t&&vivido(n)==vivido(v))return n;const o=clon(v);if(n.t>v.t){o.n=n.n;o.k=n.k;o.t=n.t;if(n.j!=o.j)cambiaOficio(o,n.j,SAV.A&&clon(SAV.A))}return o}
 /* la pareja vuelve con cambios hechos por su cuenta (aspecto, oficio, niveles): se incorporan, sin perder lo que ganó aquí */
 function recoge(x){if(!S_||S_.ph!='w'&&S_.ph!='cmd'||x?.u!==S_.A.h[1].u||!((x.t||0)>(S_.A.h[1].t||0)))return;const n=heroe(x),co=S_.ph=='cmd';muta(A=>{const v=A.h[1];if(vivido(n)>=vivido(v)){if(co){n.hp=Math.min(v.hp,MH(n));n.pm=Math.min(v.pm,MP(n))}A.h[1]=n}else{v.n=n.n;v.k=n.k;v.t=n.t;if(n.j!=v.j)cambiaOficio(v,n.j,A)}});if(!co&&S_.A.h[1].up>0)next(S_,{ph:'lvl'})}
 function look(){if(!room)return;const ps=room.peers().filter(p=>!p.sameTab&&p.presence.role==(host?'g':'h'));
@@ -40,12 +42,12 @@ function look(){if(!room)return;const ps=room.peers().filter(p=>!p.sameTab&&p.pr
  /* en la web llega primero quien ha entrado más tarde: si alguien recarga, se cambia a su conexión nueva sin esperar a que caduque la vieja */
  if(partner&&S_&&ps[0]?.n&&ps[0].peer!=partner){if(host){if(ps[0].presence.h?.u===S_.A.h[1].u){partner=ps[0].peer;visto=0;pub({to:partner,ak:null,po:null})}}
   else{guarda();S_.q=-1;/* obliga a entrar de nuevo en su estado */partner=ps[0].peer;best=9;probes=pn;cola=[];/* nrq sigue subiendo */pub({to:partner,h:SAV.yo,rq:null,c:null,res:null})}}
- if(host&&!partner&&ps.length&&ps[0].presence.h){partner=ps[0].peer;pub({to:partner});lobby.presence({wait:null}).catch(()=>{});rem=ps[0].presence;const A=aven(SAV.A);A.h=[clon(SAV.yo),heroe(rem.h)];nueva(A);return}
- if(!host&&!partner&&ps.length){partner=ps[0].peer;pub({to:partner})}
+ if(host&&!partner&&ps.length&&(ps[0].presence.h||ps[0].presence.sin&&SAV.pa.length)){partner=ps[0].peer;pub({to:partner});lobby.presence({wait:null}).catch(()=>{});rem=ps[0].presence;const A=aven(SAV.A);A.h=[clon(SAV.yo),elige(rem.h)];nueva(A);return}
+ if(!host&&!partner&&ps.length){if(my.sin&&!ps[0].presence.hay){leave('En esa partida todavía no está guardado tu animal. Créalo una vez y ya se queda.');return}partner=ps[0].peer;pub({to:partner})}
  let p=ps.find(p=>p.peer==partner);
  if(!p){if(partner&&!lostAt)lostAt=raw();
   /* la pareja puede haber recargado: se vuelve a anunciar la partida y entra quien lleve a ese mismo animal */
-  if(host&&S_&&lostAt&&raw()-lostAt>4){if(my.to){pub({to:null});lobby?.presence({wait:code,nm:S_.A.h[0].n}).catch(()=>{})}p=ps.find(p=>p.presence.h?.u===S_.A.h[1].u);if(p){partner=p.peer;visto=0;pub({ak:null,po:null})}}
+  if(host&&S_&&lostAt&&raw()-lostAt>4){if(my.to){pub({to:null});lobby?.presence({wait:code,nm:S_.A.h[0].n}).catch(()=>{})}p=ps.find(p=>p.presence.h?.u===S_.A.h[1].u||p.presence.sin&&!p.presence.h);if(p){partner=p.peer;visto=0;pub({ak:null,po:null})}}
   if(!p)return}
  lostAt=0;rem=p.presence;if(host&&S_&&!my.to){pub({to:partner});lobby?.presence({wait:null}).catch(()=>{})}
  if(host){recoge(rem.h);const a=rem.pi;if(a&&typeof a.t=='number'&&a.n!==my.po?.n)pub({po:{n:a.n,t:a.t,m:raw()}});
@@ -62,7 +64,7 @@ setInterval(()=>{if(room&&!host&&partner){pn++;pub({pi:{n:pn,t:raw()}})}},900);
 async function join(c,h){if(mode!='lobby'||!lobby)return;wake();mode='wait';espera=raw();host=h;me=h?0:1;solo=false;code=c;aviso('Conectando…');portada();
  let r;try{r=await lobby.join('duo-'+c)}catch(e){if(mode!='wait'||code!=c)return;leave('No se ha podido conectar. Prueba otra vez.');return}
  if(mode!='wait'||code!=c){r.leave().catch(()=>{});return}/* se canceló mientras conectaba */room=r;
- off=0;ajena=false;best=9;probes=pn;partner=null;S_=null;rem={};lostAt=0;cola=[];nrq=visto=0;pub({ver:VER,role:h?'h':'g',h:h?null:SAV.yo,st:null,w:null,c:null,rq:null,ak:null,res:null,to:null,pi:null,po:null});
+ off=0;ajena=false;best=9;probes=pn;partner=null;S_=null;rem={};lostAt=0;cola=[];nrq=visto=0;pub({ver:VER,role:h?'h':'g',h:h?null:SAV.yo,sin:!h&&!SAV.yo?1:null,hay:h&&SAV.pa[0]?.n||null,st:null,w:null,c:null,rq:null,ak:null,res:null,to:null,pi:null,po:null});
  room.onPeers(()=>{try{look()}catch(e){console.error(e)}});
  if(h){lobby.presence({wait:c,nm:SAV.yo.n}).catch(()=>{});aviso(window.RED?'Mándale el enlace a tu pareja. Siempre es el mismo: guardadlo para otras veces.':'Partida creada. Que tu pareja abra esta página, se haga su animal y toque «Unirme».')}else aviso(window.RED?'Esperando a tu pareja. Tiene que abrir el juego y tocar «Jugar con otra persona».':'Entrando en la partida…');portada()}
 function leave(t){if(S_)guarda();room?.leave().catch(()=>{});room=null;partner=null;lobby?.presence({wait:null}).catch(()=>{});mode='lobby';solo=host=true;prestado=ajena=false;me=0;S_=L=null;off=0;my={};rem={};lostAt=0;cierra();aviso(t||'');portada()}
@@ -84,7 +86,9 @@ const refugio=(z,f={})=>f.cap4&&!f.fin6&&['pueblo','colina','sendero','charca','
 const viajes=A=>{const f=A.fl;return[['pueblo',1],['ladera',1],['cenizal',1],['paso',1],['plata',f.n2],['fundicion',f.m8],['tunel',f.cap4],['presa',f.ma]].filter(q=>q[1]&&!(f.cap4&&!f.fin6&&q[0]=='pueblo')).map(q=>q[0])};
 /* un animal nuevo entra en una aventura avanzada: se le puede poner al nivel de quien la lleva */
 const atrasado=()=>host&&!solo&&S_.ph=='w'&&topeDe(S_.A.h[0])-topeDe(S_.A.h[1])>=3&&vivido(S_.A.h[1])<vivido(S_.A.h[0])/2;
+const deAntes=()=>host&&!solo&&S_.ph=='w'&&SAV.pa.find(p=>p.u!=S_.A.h[1].u&&topeDe(p)-topeDe(S_.A.h[1])>=3&&vivido(p)>vivido(S_.A.h[1])*2)||null;
 const OPS={
+ /* la misma persona, con un animal nuevo por haber perdido el suyo: vuelve el de antes */recupera(w){const p=w?null:deAntes();if(!p)return;const A=clon(S_.A),u=A.h[1].u;A.h[1]={...clon(p),t:Date.now()};SAV.pa=SAV.pa.filter(q=>q.u!=u);dice(A,`¡Ha vuelto ${p.n}!`);next({...S_,A},{ph:p.up>0?'lvl':'w'})},
  /* sube de nivel (elige sus mejoras) y recibe un arma como la del otro, de su oficio, y la misma ropa si le mejora */igualar(w){if(w||!atrasado())return;const A=clon(S_.A),[a,b]=A.h,l=topeDe(a),pon=id=>{const o=EQ[id],v=b.e[o.s];if(v&&!/^a.0$/.test(v))A.eq.push(v);b.e[o.s]=id};b.up+=l-b.lv;b.lv=l;b.xp=0;
   const t=Math.max(0,...[a.e[0],...(a.of||[]).map(q=>q?.w)].filter(Boolean).map(id=>+id[2])),ar='a'+b.j+t;if(!b.e[0]||EQ[ar].at>EQ[b.e[0]].at)pon(ar);for(const s of[1,2,3])if(a.e[s]&&flecha(b,a.e[s])=='▲')pon(a.e[s]);b.hp=MH(b);b.pm=MP(b);dice(A,`${b.n} ya es de nivel ${l}`);next({...S_,A},{ph:'lvl'})},
  moneda(w,i,z){if(z==S_.A.z&&i<30&&!(S_.A.cg>>i&1))muta(A=>{A.cg|=1<<i;A.co++})},
