@@ -8,9 +8,9 @@ const db=firebase.initializeApp({databaseURL:local&&location.hostname=='localhos
 const LETRAS='abcdefghjkmnpqrstuvwxyz',nueva=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),n=>LETRAS[n%23]).join(''),esSala=c=>/^[a-z]{12}$/.test(c||'');
 let mia='';try{mia=localStorage.getItem('duo-sala')||''}catch(e){}if(!esSala(mia))mia='';
 const RED=window.RED={sala(){if(!mia){mia=nueva();try{localStorage.setItem('duo-sala',mia)}catch(e){}}return mia},// siempre la misma: el enlace sirve para otros días
- invitado(){const c=location.hash.slice(1);return esSala(c)&&c!=mia?c:''},enlace:()=>location.origin+location.pathname+'#'+RED.sala()};
+ invitado(){const c=location.hash.slice(1);return esSala(c)&&c!=mia?c:''},ultima(){let c='';try{c=localStorage.getItem('duo-pareja')||''}catch(e){}return esSala(c)&&c!=mia?c:''},enlace:()=>location.origin+location.pathname+'#'+RED.sala()};
 const RAPIDO=['w','pi','po'];// lo que cambia sin parar va aparte, para gastar menos datos
-async function join(nombre){const sala=db.ref('salas/'+nombre.replace(/^duo-/,'')),n=Date.now(),id=n.toString(36)+Math.random().toString(36).slice(2,8),yo={peer:id,n,sameTab:true,presence:{}},otros=new Map(),oyen=[];let viva=true,sucio=new Set(),tm=0,lista=[yo];
+async function join(nombre){const cod=nombre.replace(/^duo-/,'');if(cod!=mia)try{localStorage.setItem('duo-pareja',cod)}catch(e){}const sala=db.ref('salas/'+nombre.replace(/^duo-/,'')),n=Date.now(),id=n.toString(36)+Math.random().toString(36).slice(2,8),yo={peer:id,n,sameTab:true,presence:{}},otros=new Map(),oyen=[];let viva=true,sucio=new Set(),tm=0,lista=[yo];
  const avisa=()=>{lista=[...[...otros.values()].filter(p=>p.presence).sort((a,b)=>b.n-a.n),yo];for(const h of oyen)h({peers:lista})};
  const nodo=q=>sala.child(q?id+'_r':id),parte=q=>JSON.stringify(Object.fromEntries(Object.entries(yo.presence).filter(([k])=>RAPIDO.includes(k)==q)));
  const envia=()=>{tm=0;if(!viva)return;for(const q of sucio)nodo(q).set(parte(q)).catch(e=>console.warn('red',e.code||e.message));sucio.clear()};
