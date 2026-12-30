@@ -21,7 +21,7 @@ function anda(dt){const A=S_.A,Z=ZONAS[A.z],h=W[lider=solo?lider:me],lib=enJuego
   if(raw()-mandaW>.09){const q=[A.z,Math.round(h.x),Math.round(h.y),Math.round(h.z),h.f,dl?.j||escP?1:0],s=q.join();if(s!=ultW){ultW=s;mandaW=raw();pub({w:q})}}}
  for(const w of W){w.fx+=(w.f-w.fx)*Math.min(1,dt*14)}
  // cosas cercanas
- cerca=null;let bd=52;if(lib)for(const b of Z.ob){if(!esta(b,A)||b.t=='k'&&A.fl[b.id])continue;const d=Math.hypot(b.x-h.x,(b.y-h.y)*.8);if(d<bd){bd=d;cerca=b}}const T=cerca?{n:'Hablar',c:'Leer',k:'Abrir',f:'Descansar',p:'Entrar',i:'Coger',r:'Mirar',b:'Tocar'}[cerca.t]:'';if($('ac').textContent!=T)$('ac').textContent=T;$('ac').hidden=!cerca;
+ cerca=null;let bd=52;if(lib)for(const b of Z.ob){if(!esta(b,A)||b.t=='k'&&A.fl[b.id])continue;const d=Math.hypot(b.x-h.x,(b.y-h.y)*.8);if(d<bd){bd=d;cerca=b}}const T=cerca?{g:'Llamar',n:'Hablar',c:'Leer',k:'Abrir',f:'Descansar',p:'Entrar',i:'Coger',r:'Mirar',b:'Mover'}[cerca.id=='gate'?'g':cerca.t]:'';if($('ac').textContent!=T)$('ac').textContent=T;$('ac').hidden=!cerca;
  if(!lib)return;/* nadie empieza un jefe ni cambia de sitio mientras la otra persona lee */const lee=!solo&&rem.w?.[5]&&!lostAt,espera_=()=>{irT=luchaT=now+1.5;say(`${nom(1-me)} todavía está leyendo`,2)};Z.mo.forEach(([x,y],i)=>{if(!(A.cg>>i&1)&&!cogidas.has(i)&&W.some((w,j)=>(solo||j==me)&&Math.hypot(w.x-x,w.y-y)<24)){cogidas.add(i);op('moneda',i,A.z);sfx.mon()}});
  if(Z.pl&&!A.fl.puerta&&host&&W.every(w=>w.ok)&&(sobre(W[0],...Z.pl[0])&&sobre(W[1],...Z.pl[1])||sobre(W[1],...Z.pl[0])&&sobre(W[0],...Z.pl[1])))op('placas');
  if(now>irT)for(const s of Z.sa)if(Math.abs(h.x-s.x)<18&&(s.x<200?vx<-.1:vx>.1)){if(lee){espera_();return}irT=now+1.5;if(s.si&&!A.fl[s.si]||s.ab&&!s.ab(A.fl)){say(s.av,2.6);return}op('ir',s.to);return}

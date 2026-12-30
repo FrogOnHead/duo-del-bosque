@@ -3,7 +3,7 @@
 const base=Date.now()-performance.now(),raw=()=>(base+performance.now())/1000;let off=0;const clk=()=>raw()+off;
 const int=(v,a,b,d=a)=>Number.isInteger(v)&&v>=a&&v<=b?v:d,M=i=>1<<i,rn=(a,b)=>a+Math.random()*(b-a),clon=o=>JSON.parse(JSON.stringify(o));
 let room=null,lobby=null,me=0,host=true,solo=true,mode='lobby',my={},rem={},partner=null,lostAt=0,code='',espera=0,S_=null,L=null,cola=[],nrq=0,visto=0;
-/* número de versión: los dos móviles tienen que llevar la misma */const VER=21;
+/* número de versión: los dos móviles tienen que llevar la misma */const VER=22;
 const mio=i=>solo||i==me,nom=i=>S_?.A.h[i]?.n||'';
 
 /* ---------- Héroes y guardado ---------- */
@@ -67,22 +67,22 @@ const cura=(A,k=1)=>{for(const h of A.h){h.hp=k?MH(h):Math.max(1,h.hp);h.pm=MP(h
 const OPS={
  moneda(w,i,z){if(z==S_.A.z&&i<30&&!(S_.A.cg>>i&1))muta(A=>{A.cg|=1<<i;A.co++})},
  cofre(w,id){const o=ZONAS[S_.A.z].ob.find(o=>o.id==id&&o.t=='k');if(o&&!S_.A.fl[id])muta(A=>{A.fl[id]=1;if(o.eq){A.eq.push(...o.eq);dice(A,`${o.tx} Míralo en Equipo`);return}if(o.it=='mo')A.co+=o.c;else A.it[o.it]+=o.c;dice(A,o.it=='mo'?`¡${o.c} monedas!`:`¡${OBJ[o.it].n}${o.c>1?' ×'+o.c:''}!`)})},
- mision(){const f=sinArma(S_.A);if(!S_.A.fl.q1||f.length)muta(A=>{if(!A.fl.q1)A.it.ga+=2;A.fl.q1=1;for(const h of sinArma(A))A.eq.push('a'+h.j+0);dice(A,'Recibís: '+(f.map(h=>OFICIO[h.j].am[0]).join(' y ')||'2 galletas'))})},
+ mision(){const f=sinArma(S_.A);if(!S_.A.fl.q1||f.length)muta(A=>{if(!A.fl.q1)A.it.ga+=2;A.fl.q1=1;for(const h of sinArma(A))A.eq.push('a'+h.j+0);dice(A,'Recibís: '+(f.map(h=>OFICIO[h.j].am[0]).join(' y ')||'2 vendas'))})},
  premio(){if(S_.A.fl.miga&&!S_.A.fl.pr)muta(A=>{A.fl.pr=1;A.co+=30;dice(A,'Recibís 30 monedas')})},
- marca(w,f){if(!/^(intro|cap2|puente|farol|vela|e[1-8])$/.test(f)||S_.A.fl[f]||f=='puente'&&!S_.A.fl.c1||f=='farol'&&!S_.A.fl.c2)return;muta(A=>{A.fl[f]=1;if(f=='puente')dice(A,'El puente ya aguanta');if(f=='farol')dice(A,'Recibís el farolillo de Berta')})},
- manza(){if(S_.A.fl.man&&!S_.A.fl.manR)muta(A=>{A.fl.manR=1;A.eq.push('buf');cura(A);dice(A,'Recibís una bufanda gorda')})},
- ovillo(){if(S_.A.fl.ovi&&!S_.A.fl.ovR)muta(A=>{A.fl.ovR=1;A.eq.push('laz');dice(A,'Recibís un lazo valiente')})},
+ marca(w,f){if(!/^(intro|cap2|puente|farol|vela|e[1-8])$/.test(f)||S_.A.fl[f]||f=='puente'&&!S_.A.fl.c1||f=='farol'&&!S_.A.fl.c2)return;muta(A=>{A.fl[f]=1;if(f=='puente')dice(A,'El puente ya aguanta');if(f=='farol')dice(A,'Recibís el farol de Berta')})},
+ manza(){if(S_.A.fl.man&&!S_.A.fl.manR)muta(A=>{A.fl.manR=1;A.eq.push('buf');cura(A);dice(A,'Recibís unas hombreras de cuero')})},
+ ovillo(){if(S_.A.fl.ovi&&!S_.A.fl.ovR)muta(A=>{A.fl.ovR=1;A.eq.push('laz');dice(A,'Recibís una cinta de combate')})},
  coge(w,id){const o=ZONAS[S_.A.z].ob.find(o=>o.id==id&&o.t=='i');if(o&&!S_.A.fl[o.no])muta(A=>{A.fl[o.no]=1;dice(A,id=='ovi'?'¡El ovillo de la abuela Lana!':'¡Manzanilla para Bostezo!')})},
- recuerdo(w,r){if(/^r[1-3]$/.test(r)&&S_.A.z=='ladera'&&!S_.A.fl[r])muta(A=>{A.fl[r]=1;dice(A,`Recuerdo de ${['Bruna','Tizón','Nube'][r[1]-1]}: ${recs(A.fl)} de 3`)})},
- porton(w,n){const f=S_.A.fl;if(S_.A.z!='ladera'||f.porton||!f.m4||recs(f)<3)return;muta(A=>{if(n===1){A.fl.porton=1;dice(A,'El cerrojo cede. El portón se abre')}else dice(A,'La madera calla. Ese no era su nombre')})},
+ recuerdo(w,r){if(/^r[1-3]$/.test(r)&&S_.A.z=='ladera'&&!S_.A.fl[r])muta(A=>{A.fl[r]=1;dice(A,`Prueba guardada: ${recs(A.fl)} de 3`)})},
+ porton(w,n){const f=S_.A.fl;if(S_.A.z!='ladera'||f.porton||!f.m4||recs(f)<3)return;muta(A=>{if(n===1){A.fl.porton=1;dice(A,'Al otro lado quitan la tranca. El portón se abre')}else dice(A,'La mirilla se cierra. Esa no era la respuesta')})},
  /* las escenas importantes se abren también en el otro móvil */escena(w,id){if(!solo&&typeof id=='string'&&id.length<8)muta(A=>{A.es=[(A.es?.[0]||0)+1,id,w]})},
  /* la gran decisión: en pareja hacen falta los dos votos y que coincidan */decidir(w,v){const f=S_.A.fl;if(!['verdad','secreto'].includes(v)||!f.fin2||f.verdad||f.secreto)return;const o=solo?v:S_.A.vo?.[1-w];if(o===v){const A=clon(S_.A);delete A.vo;A.fl[v]=1;return next({...S_,A},{ph:'fin',fin:3})}muta(A=>{if(o){A.vo=null;dice(A,'No estáis de acuerdo. Habladlo y volved con Croa')}else{A.vo={[w]:v};dice(A,`${nom(w)} ya ha decidido. Falta ${nom(1-w)}`)}})},
- flor(w,i){if(S_.A.fl.comp||S_.A.z!='charca')return;muta(A=>{if(i===(A.sec||0))A.sec=i+1;else{A.sec=i===0?1:0;if(!A.sec)dice(A,'Ese no era el orden. Probad otra vez')}if(A.sec==3){A.fl.comp=1;dice(A,'¡Los juncos se apartan!')}})},
+ flor(w,i){if(S_.A.fl.comp||S_.A.z!='charca')return;muta(A=>{if(i===(A.sec||0))A.sec=i+1;else{A.sec=i===0?1:0;if(!A.sec)dice(A,'Ese no era el orden. Probad otra vez')}if(A.sec==3){A.fl.comp=1;dice(A,'¡La compuerta se abre!')}})},
  practica(){if(S_.ph!='w'||S_.A.z!='pueblo')return;S_.A.dead=S_.A.dead.filter(d=>d!='pr');empieza('pr',0,1255)},
  miga(){if(!S_.A.fl.miga)muta(A=>{A.fl.miga=1;dice(A,'Miga vuelve a la villa')})},
  dormir(){muta(A=>{A.co-=A.fl.manR||A.co<5?0:5;cura(A);dice(A,'Zzz… ¡Como nuevos!')})},
  hoguera(){muta(A=>{cura(A);dice(A,'Vida y magia al máximo')})},
- placas(){if(!S_.A.fl.puerta)muta(A=>{A.fl.puerta=1;dice(A,'¡Las zarzas se apartan!')})},
+ placas(){if(!S_.A.fl.puerta)muta(A=>{A.fl.puerta=1;dice(A,'¡La verja se abre!')})},
  comprar(w,q,i){const A=S_.A;if(Object.hasOwn(OBJ,q)){if(A.co>=OBJ[q].pr)muta(A=>{A.co-=OBJ[q].pr;A.it[q]++;dice(A,OBJ[q].n+' a la bolsa')});return}
   const o=typeof q=='string'&&Object.hasOwn(EQ,q)&&EQ[q];if(o&&A.co>=o.pr&&(o.s?VENTA.includes(q):A.h.some(h=>h.j==o.j)))muta(A=>{A.co-=o.pr;A.eq.push(q);dice(A,`${o.n}: ya está en Equipo`)})},
  // poner (id) o quitar ('') algo en un sitio; lo que llevaba vuelve a la bolsa
