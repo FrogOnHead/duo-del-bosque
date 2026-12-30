@@ -3,7 +3,7 @@
 const base=Date.now()-performance.now(),raw=()=>(base+performance.now())/1000;let off=0;const clk=()=>raw()+off;
 const int=(v,a,b,d=a)=>Number.isInteger(v)&&v>=a&&v<=b?v:d,/* lo que se cuenta: si se pasa del tope, se queda en el tope */tope_=(v,b)=>Number.isInteger(v)?Math.min(b,Math.max(0,v)):0,M=i=>1<<i,rn=(a,b)=>a+Math.random()*(b-a),clon=o=>JSON.parse(JSON.stringify(o));
 let room=null,lobby=null,me=0,host=true,solo=true,mode='lobby',my={},rem={},partner=null,lostAt=0,code='',espera=0,S_=null,L=null,cola=[],nrq=0,visto=0;
-/* número de versión: los dos móviles tienen que llevar la misma */const VER=30;
+/* número de versión: los dos móviles tienen que llevar la misma */const VER=31;
 const mio=i=>solo||i==me,nom=i=>S_?.A.h[i]?.n||'';
 
 /* ---------- Héroes y guardado ---------- */
@@ -77,12 +77,16 @@ function op(n,...a){if(host)return corre(me,n,a);cola.push([++nrq,n,...a]);if(co
 const cura=(A,k=1)=>{for(const h of A.h){h.hp=k?MH(h):Math.max(1,h.hp);h.pm=MP(h)}};
 /* lo que se compra se puede poner al momento: i = para quién */
 const viste=(A,i,id,w)=>{const h=A.h[i],o=EQ[id];if(!Number.isInteger(i)||!h||!(solo||i==w)||!vaCon(h,id,o.s))return;const k=A.eq.lastIndexOf(id);A.eq.splice(k,1);if(h.e[o.s])A.eq.push(h.e[o.s]);h.e[o.s]=id;h.hp=Math.min(h.hp,MH(h));h.pm=Math.min(h.pm,MP(h))};
-/* lo que se gana al subir: vida y magia, algo más a partir del nivel 10 */const mejora=h=>h.lv>9?[7,5]:[4,4];
+/* lo que se gana al subir: vida y magia, algo más a partir del nivel 10 */const mejora=h=>h.lv-Math.max(1,h.up)+1>9?[7,5]:[4,4];
 /* a dónde se vuelve al caer */
 const refugio=(z,f={})=>f.cap4&&!f.fin6&&['pueblo','colina','sendero','charca','hondo','cueva','claro'].includes(z)?['paso',300,'Tocho os ha traído en el carro. No ha hecho preguntas']:['ladera'].includes(z)?['ladera',150,'Hollín os ha arrastrado hasta la hoguera']:['cenizal','sala'].includes(z)?['cenizal',270,'Hollín os ha arrastrado hasta la hoguera']:['paso','plata','fundicion','casona'].includes(z)?['paso',300,'Tocho os ha traído en el carro. No ha hecho preguntas']:z=='tunel'?['tunel',150,'La cabra os ha despertado a lametones']:z=='asedio'?['asedio',150,'Bostezo os ha arrastrado detrás de la barricada']:z=='presa'?['presa',150,'Ceniza os ha sacado de ahí a cuestas']:['pueblo',300,'Bostezo os ha traído a la villa'];
 /* zonas con parada del carro de Tocho */
 const viajes=A=>{const f=A.fl;return[['pueblo',1],['ladera',1],['cenizal',1],['paso',1],['plata',f.n2],['fundicion',f.m8],['tunel',f.cap4],['presa',f.ma]].filter(q=>q[1]&&!(f.cap4&&!f.fin6&&q[0]=='pueblo')).map(q=>q[0])};
+/* un animal nuevo entra en una aventura avanzada: se le puede poner al nivel de quien la lleva */
+const atrasado=()=>host&&!solo&&S_.ph=='w'&&topeDe(S_.A.h[0])-topeDe(S_.A.h[1])>=3&&vivido(S_.A.h[1])<vivido(S_.A.h[0])/2;
 const OPS={
+ /* sube de nivel (elige sus mejoras) y recibe un arma como la del otro, de su oficio, y la misma ropa si le mejora */igualar(w){if(w||!atrasado())return;const A=clon(S_.A),[a,b]=A.h,l=topeDe(a),pon=id=>{const o=EQ[id],v=b.e[o.s];if(v&&!/^a.0$/.test(v))A.eq.push(v);b.e[o.s]=id};b.up+=l-b.lv;b.lv=l;b.xp=0;
+  const t=Math.max(0,...[a.e[0],...(a.of||[]).map(q=>q?.w)].filter(Boolean).map(id=>+id[2])),ar='a'+b.j+t;if(!b.e[0]||EQ[ar].at>EQ[b.e[0]].at)pon(ar);for(const s of[1,2,3])if(a.e[s]&&flecha(b,a.e[s])=='▲')pon(a.e[s]);b.hp=MH(b);b.pm=MP(b);dice(A,`${b.n} ya es de nivel ${l}`);next({...S_,A},{ph:'lvl'})},
  moneda(w,i,z){if(z==S_.A.z&&i<30&&!(S_.A.cg>>i&1))muta(A=>{A.cg|=1<<i;A.co++})},
  cofre(w,id){const o=ZONAS[S_.A.z].ob.find(o=>o.id==id&&o.t=='k');if(o&&!S_.A.fl[id])muta(A=>{A.fl[id]=1;if(o.eq){A.eq.push(...o.eq);dice(A,`${o.tx} Míralo en la mochila`);return}if(o.it=='mo')A.co+=o.c;else A.it[o.it]=(A.it[o.it]||0)+o.c;dice(A,o.it=='mo'?`¡${o.c} monedas!`:`¡${(OBJ[o.it]||MAT[o.it]).n}${o.c>1?' ×'+o.c:''}!`)})},
  mision(){const f=sinArma(S_.A);if(!S_.A.fl.q1||f.length)muta(A=>{if(!A.fl.q1)A.it.ga+=2;A.fl.q1=1;for(const h of sinArma(A))A.eq.push('a'+h.j+0);dice(A,'Recibís: '+(f.map(h=>OFICIO[h.j].am[0]).join(' y ')||'2 vendas'))})},
@@ -113,7 +117,7 @@ const OPS={
  usar(w,q,i){const X={ga:8,un:24,zu:6,to:16}[q];if(S_.ph!='w'||!(S_.A.it[q]>0)||!X||!S_.A.h[i])return;const vi=q=='ga'||q=='un';{const h=S_.A.h[i];if(vi?h.hp>=MH(h):h.pm>=MP(h))return}muta(A=>{const h=A.h[i];A.it[q]--;if(vi)h.hp=Math.min(MH(h),h.hp+X);else h.pm=Math.min(MP(h),h.pm+X);dice(A,`${h.n} toma: ${OBJ[q].n}`)})},
  ir(w,z){if(S_.ph!='w')return;const de=ZONAS[S_.A.z],s=de.sa.find(s=>s.to==z)||de.ob.find(o=>o.t=='p'&&o.to==z&&{sx:70}),f=S_.A.fl;if(!s||s.si&&!f[s.si]||s.ab&&!s.ab(f))return;const A=clon(S_.A);if(z=='asedio'&&f.fin6){z='pueblo';A.sx=850}else A.sx=s.sx||70;A.z=z;A.sec=0;A.dead=[];A.cg=0;next({...S_,A},{ph:'w'})},
  lucha(w,id,fs,x){if(S_.ph=='w')empieza(id,fs,x,solo?lider:w)},
- subir(w,i,q){if(S_.ph!='lvl'||!(S_.A.h[i]?.up>0)||!(solo||i==w))return;muta(A=>{const h=A.h[i];h.up--;const v=mejora(h);if(q=='hp'){h.mh+=v[0];h.hp+=v[0]}else if(q=='pm'){h.mp+=v[1];h.pm+=v[1]}else h.at++});if(!S_.A.h.some(h=>h.up>0))next(S_,{ph:S_.fin?'fin':'w',fin:S_.fin||0})},
+ subir(w,i,q){if(S_.ph!='lvl'||!(S_.A.h[i]?.up>0)||!(solo||i==w))return;muta(A=>{const h=A.h[i],v=mejora(h);h.up--;if(q=='hp'){h.mh+=v[0];h.hp+=v[0]}else if(q=='pm'){h.mp+=v[1];h.pm+=v[1]}else h.at++});if(!S_.A.h.some(h=>h.up>0))next(S_,{ph:S_.fin?'fin':'w',fin:S_.fin||0})},
  seguir(w,q){if(q!==S_.q)return;if(S_.ph=='win')next(S_,S_.A.h.some(h=>h.up>0)?{ph:'lvl',fin:S_.fin}:{ph:S_.fin?'fin':'w',fin:S_.fin||0});else if(S_.ph=='lose'){const A=clon(S_.A);cura(A);const[z,x,t]=refugio(A.z,A.fl);A.z=z;A.sx=x;A.dead=[];A.cg=0;dice(A,t);next({...S_,A},{ph:'w'})}else if(S_.ph=='fin'){/* en pareja se espera a que los dos terminen de leer */if(!solo){const v=(S_.vi||0)|M(w);if(v!=3){muta((A,s)=>{s.vi=v});return}}const A=clon(S_.A),n=S_.fin||1;A.fl['fin'+(n>1?n:'')]=1;if(n==2){A.z='cenizal';A.sx=880}if(n==3){A.z='pueblo';A.sx=850}if(n==4){A.z='paso';A.sx=300}if(n==5){A.z='presa';A.sx=1130;A.fl.n15=1}if(n==6){A.z='pueblo';A.sx=850}if(n>1){A.dead=[];A.cg=0;cura(A)}next({...S_,A},{ph:'w'})}}};
 /* fuera del paseo solo valen las órdenes de su fase */
 function corre(w,n,a){try{if(S_&&(S_.ph=='w'||n=='subir'||n=='seguir')&&Object.hasOwn(OPS,n))OPS[n](w,...a)}catch(e){console.error(e)}}
