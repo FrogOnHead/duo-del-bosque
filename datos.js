@@ -1,11 +1,11 @@
 /* ================= REGLAS Y CONTENIDO ================= */
 /* Forma de cada golpe: f = coreografía (tajo, salto, rayo, carga, cielo, conjuro, lluvia); ts = instantes en que hay que pulsar */
 const OFICIO=[
- {n:'Espadachín',d:'Rápido y equilibrado. Sus tajos encadenan golpes.',hp:11,pm:6,at:2,df:0,am:['Espada corta','Sable de acero','Mandoble'],duo:'más daño',
+ {n:'Espadachín',d:'Rápido y equilibrado. Sus tajos encadenan golpes.',hp:11,pm:6,at:2,df:0,am:['Sardina','Sable de acero','Mandoble'],duo:'más daño',
   b:{n:'Espadazo',f:'tajo',ts:[1.25],p:0},h:[{n:'Doble tajo',c:3,lv:1,f:'tajo',ts:[1.2,1.75],p:0,d:'Dos golpes al mismo enemigo.'},{n:'Remolino',c:4,lv:2,f:'giro',ts:[1.5],p:1,all:1,d:'Golpea a todos.'},{n:'Corte estelar',c:6,lv:4,f:'cielo',ts:[2],p:7,d:'Un tajo tremendo desde el cielo.'}]},
- {n:'Guardián',d:'Aguanta mucho y protege al equipo.',hp:15,pm:6,at:1,df:1,am:['Rodela de roble','Escudo de hierro','Escudo de la guardia'],duo:'aturde',
+ {n:'Guardián',d:'Aguanta mucho y protege al equipo.',hp:15,pm:6,at:1,df:1,am:['Tapa de cazo','Escudo de hierro','Escudo de la guardia'],duo:'aturde',
   b:{n:'Escudazo',f:'salto',ts:[1.3],p:0},h:[{n:'Placaje',c:3,lv:1,f:'carga',ts:[1.3],p:1,fl:2,d:'Golpea y deja al enemigo sin su próximo turno.'},{n:'Muralla',c:3,lv:2,f:'conjuro',ts:[1.1],k:4,p:0,tg:'H',d:'El equipo recibe la mitad de daño varias rondas.'},{n:'Terremoto',c:6,lv:4,f:'cielo',ts:[2],p:3,all:1,d:'Sacude a todos los enemigos.'}]},
- {n:'Mago',d:'Cura al equipo y su magia atraviesa corazas.',hp:10,pm:10,at:1,df:0,am:['Báculo de cuarzo','Báculo de zafiro','Báculo de rubí'],duo:'cura al equipo',
+ {n:'Mago',d:'Cura al equipo y su magia atraviesa corazas.',hp:10,pm:10,at:1,df:0,am:['Cucharón','Báculo de zafiro','Báculo de rubí'],duo:'cura al equipo',
   b:{n:'Destello',f:'rayo',ts:[1.35],p:0},h:[{n:'Curar',c:3,lv:1,f:'conjuro',ts:[1.1],k:2,p:4,tg:'H',d:'Recupera vida a los dos.'},{n:'Chispa',c:3,lv:2,f:'rayo',ts:[1.35],p:4,fl:1,d:'Rayo fuerte que ignora la coraza.'},{n:'Lluvia de luz',c:6,lv:4,f:'lluvia',ts:[1.3,1.8,2.3],p:0,all:1,fl:1,d:'Tres oleadas sobre todos.'}]},
  {n:'Lancero',d:'Golpes fuertes desde lejos con su lanza. Empieza con una zanahoria.',hp:11,pm:6,at:2,df:0,am:['Zanahoria','Lanza de acero','Alabarda'],duo:'golpea a todos',
   b:{n:'Lanzada',f:'carga',ts:[1.3],p:0},h:[{n:'Estocada',c:3,lv:1,f:'carga',ts:[1.3],p:3,fl:1,d:'Atraviesa cualquier coraza.'},{n:'Primeros auxilios',c:4,lv:2,f:'conjuro',ts:[1.1],k:2,p:3,fl:4,tg:'H',d:'Recupera algo de vida y de magia a los dos.'},{n:'Salto dragón',c:5,lv:4,f:'cielo',ts:[2.1],p:7,fl:1,d:'Salta fuera de la vista y cae en picado.'}]}];
