@@ -3,12 +3,17 @@
 const base=Date.now()-performance.now(),raw=()=>(base+performance.now())/1000;let off=0;const clk=()=>raw()+off;
 const int=(v,a,b,d=a)=>Number.isInteger(v)&&v>=a&&v<=b?v:d,M=i=>1<<i,rn=(a,b)=>a+Math.random()*(b-a),clon=o=>JSON.parse(JSON.stringify(o));
 let room=null,lobby=null,me=0,host=true,solo=true,mode='lobby',my={},rem={},partner=null,lostAt=0,code='',espera=0,S_=null,L=null,cola=[],nrq=0,visto=0;
-/* número de versión: los dos móviles tienen que llevar la misma */const VER=24;
+/* número de versión: los dos móviles tienen que llevar la misma */const VER=25;
 const mio=i=>solo||i==me,nom=i=>S_?.A.h[i]?.n||'';
 
 /* ---------- Héroes y guardado ---------- */
-const nuevoH=(n,k,j)=>{const o=OFICIO[j];return{u:Math.random().toString(36).slice(2,10),n,k,j,lv:1,xp:0,hp:o.hp,mh:o.hp,pm:o.pm,mp:o.pm,at:o.at,df:o.df,e:['','','',''],up:0}};
-const heroe=h=>{const j=int(h?.j,0,3),o={u:String(h?.u||'').slice(0,12),n:String(h?.n||'Amigo').slice(0,12),k:sano(h?.k),j,lv:int(h?.lv,1,TOPE),xp:int(h?.xp,0,999),mh:int(h?.mh,1,99,OFICIO[j].hp),mp:int(h?.mp,0,99,OFICIO[j].pm),at:int(h?.at,1,30,2),df:int(h?.df,0,9),up:int(h?.up,0,9)};if(Array.isArray(h?.e))o.e=[0,1,2,3].map(s=>vaCon(o,h.e[s],s)?h.e[s]:'');else{o.at=Math.max(1,o.at-1);o.e=['a'+j+int(h?.wt,0,2),'','',h?.bf?'buf':'']}/* partidas de antes del equipo */o.hp=int(h?.hp,0,MH(o),MH(o));o.pm=int(h?.pm,0,MP(o),MP(o));return o};
+const nuevoH=(n,k,j)=>{const o=OFICIO[j];return{u:Math.random().toString(36).slice(2,10),n,k,j,lv:1,xp:0,hp:o.hp,mh:o.hp,pm:o.pm,mp:o.pm,at:o.at,df:o.df,e:['','','',''],of:[null,null,null,null],up:0}};
+/* Oficios: cada uno guarda su nivel, sus mejoras y su arma (w) en h.of; el que se lleva puesto está en el propio héroe */
+const OFK=['lv','xp','mh','mp','at','df'],nivelDe=(h,j)=>j==h.j?h.lv:h.of?.[j]?.lv||1,topeDe=h=>Math.max(...[0,1,2,3].map(j=>nivelDe(h,j)));
+function cambiaOficio(h,j,A){const v=h.hp/MH(h),m=h.pm/Math.max(1,MP(h)),armado=h.e[0]||A?.fl.q1,o=OFICIO[j];h.of=[0,1,2,3].map(i=>h.of?.[i]||null);h.of[h.j]={...Object.fromEntries(OFK.map(k=>[k,h[k]])),w:h.e[0]};const n=h.of[j]||{lv:1,xp:0,mh:o.hp,mp:o.pm,at:o.at,df:o.df,w:''};h.of[j]=null;for(const k of OFK)h[k]=n[k];h.j=j;
+ let w=n.w;if(!w&&A){w=[2,1,0].map(t=>'a'+j+t).find(id=>A.eq.includes(id))||'';if(w)A.eq.splice(A.eq.indexOf(w),1)}h.e[0]=w||(armado?'a'+j+0:'');h.hp=v>0?Math.max(1,Math.round(v*MH(h))):0;h.pm=Math.round(m*MP(h))}
+
+const heroe=h=>{const j=int(h?.j,0,3),o={u:String(h?.u||'').slice(0,12),n:String(h?.n||'Amigo').slice(0,12),k:sano(h?.k),j,lv:int(h?.lv,1,TOPE),xp:int(h?.xp,0,999),mh:int(h?.mh,1,99,OFICIO[j].hp),mp:int(h?.mp,0,99,OFICIO[j].pm),at:int(h?.at,1,30,2),df:int(h?.df,0,9),up:int(h?.up,0,9)};if(Array.isArray(h?.e))o.e=[0,1,2,3].map(s=>vaCon(o,h.e[s],s)?h.e[s]:'');else{o.at=Math.max(1,o.at-1);o.e=['a'+j+int(h?.wt,0,2),'','',h?.bf?'buf':'']}/* partidas de antes del equipo */o.of=[0,1,2,3].map(i=>{const q=i!=j&&Array.isArray(h?.of)&&h.of[i];return q?{lv:int(q.lv,1,TOPE),xp:int(q.xp,0,999),mh:int(q.mh,1,99,OFICIO[i].hp),mp:int(q.mp,0,99,OFICIO[i].pm),at:int(q.at,1,30,2),df:int(q.df,0,9),w:vaCon({j:i},q.w,0)?q.w:''}:null});o.hp=int(h?.hp,0,MH(o),MH(o));o.pm=int(h?.pm,0,MP(o),MP(o));return o};
 const A0=()=>({z:'pueblo',sx:150,dead:[],cg:0,co:0,du:0,it:{ga:1,zu:0,pl:0},eq:[],fl:{},h:[],m:[0,''],cap:2,sec:0});
 const bolsaEq=q=>Array.isArray(q)?q.filter(id=>typeof id=='string'&&Object.hasOwn(EQ,id)).slice(0,60):[];
 const aven=a=>{const o=A0();if(!a)return o;o.z=ZONAS[a.z]?a.z:'pueblo';o.sx={sendero:70,hondo:70,claro:70,ladera:70,cenizal:70,sala:70,charca:70,cueva:70,colina:1430}[o.z]||150;o.co=int(a.co,0,9999);o.du=int(a.du,0,100);for(const i in o.it)o.it[i]=int(a.it?.[i],0,99);/* otra versión de la historia: se conservan héroes, monedas y cosas, y la aventura empieza de nuevo */if(a.cap===2)for(const f in a.fl)if(FLG.test(f)&&a.fl[f])o.fl[f]=1;if(o.fl.verdad)delete o.fl.secreto;if(a.cap!==2)o.z='pueblo';o.eq=bolsaEq(a.eq);return o};
@@ -16,6 +21,8 @@ const LLAVE='duo-bosque-rpg-1';let SAV={yo:null,co:null,A:null,t:0},nube=null,tg
 try{const s=JSON.parse(localStorage.getItem(LLAVE));if(s)SAV={yo:s.yo&&heroe(s.yo),co:s.co&&heroe(s.co),A:s.A&&aven(s.A),t:+s.t||0}}catch(e){}
 function guarda(){if(S_){const A=S_.A;SAV.yo=clon(A.h[me]);if(solo&&!prestado)SAV.co=clon(A.h[1-me]);const inv=!host||ajena,v=inv&&SAV.A,mx=(a,b)=>v?Math.max(a||0,b):b;SAV.A={cap:2,z:A.z,co:mx(v&&v.co,A.co),du:A.du,it:Object.fromEntries(Object.keys(A.it).map(q=>[q,mx(v&&v.it[q],A.it[q])])),eq:inv?SAV.A?.eq||[]:[...A.eq],fl:{...(inv?SAV.A?.fl:{}),...A.fl}};if(A.fl.secreto)delete SAV.A.fl.verdad;else if(A.fl.verdad)delete SAV.A.fl.secreto}
  SAV.t=Date.now();try{localStorage.setItem(LLAVE,JSON.stringify(SAV))}catch(e){}if(nube&&!tg)tg=setTimeout(()=>{tg=0;nube.set(clon(SAV)).catch(()=>{})},4000)}
+/* el invitado guarda y tiene su héroe al día en la red: si quien creó la partida recarga, lo recupera tal como está */
+const alDia=()=>{if(host||!S_)return;guarda();if(room&&JSON.stringify(my.h)!=JSON.stringify(SAV.yo))pub({h:SAV.yo})};
 const listo=new Promise(r=>addEventListener('DOMContentLoaded',r));
 (async()=>{await listo;try{const[db,us]=await Promise.all([window.claude?.use?.('db'),window.claude?.use?.('user')]),id=us&&await us.id();if(!db||!id)return;const d=db.doc('data/users/'+id+'/duo'),s=await d.get();
  if(s.exists){const v=s.data();if((+v.t||0)>SAV.t&&!S_&&$('cr').hidden){SAV={yo:v.yo&&heroe(v.yo),co:v.co&&heroe(v.co),A:v.A&&aven(v.A),t:+v.t};try{localStorage.setItem(LLAVE,JSON.stringify(SAV))}catch(e){}portada()}nube=d}else if(!s.metadata?.fromCache)nube=d;if(nube&&SAV.yo&&SAV.t>(+s.data?.()?.t||0))guarda()}catch(e){}})();
@@ -87,6 +94,7 @@ const OPS={
   const o=typeof q=='string'&&Object.hasOwn(EQ,q)&&EQ[q];if(o&&A.co>=o.pr&&(o.s?VENTA.includes(q):A.h.some(h=>h.j==o.j)))muta(A=>{A.co-=o.pr;A.eq.push(q);dice(A,`${o.n}: ya está en Equipo`)})},
  // poner (id) o quitar ('') algo en un sitio; lo que llevaba vuelve a la bolsa
  equipar(w,i,s,id){const h=S_.A.h[i],k=S_.A.eq.indexOf(id);if(S_.ph!='w'||!h||!(solo||i==w)||!(s>=0&&s<4)||id&&(k<0||!vaCon(h,id,s))||!id&&!h.e[s])return;muta(A=>{const h=A.h[i];if(id)A.eq.splice(k,1);if(h.e[s])A.eq.push(h.e[s]);h.e[s]=id||'';h.hp=Math.min(h.hp,MH(h));h.pm=Math.min(h.pm,MP(h))})},
+ oficio(w,i,j){const h=S_.A.h[i];if(S_.ph!='w'||!h||!(solo||i==w)||![0,1,2,3].includes(j)||j==h.j)return;muta(A=>{const h=A.h[i];cambiaOficio(h,j,A);dice(A,`${h.n}: ${OFICIO[j].n.toLowerCase()} de nivel ${h.lv}`)})},
  usar(w,q,i){if(S_.ph!='w'||!(S_.A.it[q]>0)||!S_.A.h[i])return;muta(A=>{const h=A.h[i];if(q=='pl')return;A.it[q]--;if(q=='ga')h.hp=Math.min(MH(h),h.hp+8);else h.pm=Math.min(MP(h),h.pm+6);dice(A,`${h.n} toma: ${OBJ[q].n}`)})},
  ir(w,z){if(S_.ph!='w')return;const de=ZONAS[S_.A.z],s=de.sa.find(s=>s.to==z)||de.ob.find(o=>o.t=='p'&&o.to==z&&{sx:70}),f=S_.A.fl;if(!s||s.si&&!f[s.si]||s.ab&&!s.ab(f))return;const A=clon(S_.A);A.z=z;A.sx=s.sx||70;A.sec=0;A.dead=[];A.cg=0;next({...S_,A},{ph:'w'})},
  lucha(w,id,fs,x){if(S_.ph=='w')empieza(id,fs,x,solo?lider:w)},
