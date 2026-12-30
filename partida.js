@@ -3,6 +3,7 @@
 const base=Date.now()-performance.now(),raw=()=>(base+performance.now())/1000;let off=0;const clk=()=>raw()+off;
 const int=(v,a,b,d=a)=>Number.isInteger(v)&&v>=a&&v<=b?v:d,M=i=>1<<i,rn=(a,b)=>a+Math.random()*(b-a),clon=o=>JSON.parse(JSON.stringify(o));
 let room=null,lobby=null,me=0,host=true,solo=true,mode='lobby',my={},rem={},partner=null,lostAt=0,code='',espera=0,S_=null,L=null,cola=[],nrq=0,visto=0;
+/* número de versión: los dos móviles tienen que llevar la misma */const VER=20;
 const mio=i=>solo||i==me,nom=i=>S_?.A.h[i]?.n||'';
 
 /* ---------- Héroes y guardado ---------- */
@@ -10,7 +11,7 @@ const nuevoH=(n,k,j)=>{const o=OFICIO[j];return{u:Math.random().toString(36).sli
 const heroe=h=>{const j=int(h?.j,0,3),o={u:String(h?.u||'').slice(0,12),n:String(h?.n||'Amigo').slice(0,12),k:sano(h?.k),j,lv:int(h?.lv,1,TOPE),xp:int(h?.xp,0,999),mh:int(h?.mh,1,99,OFICIO[j].hp),mp:int(h?.mp,0,99,OFICIO[j].pm),at:int(h?.at,1,30,2),df:int(h?.df,0,9),up:int(h?.up,0,9)};if(Array.isArray(h?.e))o.e=[0,1,2,3].map(s=>vaCon(o,h.e[s],s)?h.e[s]:'');else{o.at=Math.max(1,o.at-1);o.e=['a'+j+int(h?.wt,0,2),'','',h?.bf?'buf':'']}/* partidas de antes del equipo */o.hp=int(h?.hp,0,MH(o),MH(o));o.pm=int(h?.pm,0,MP(o),MP(o));return o};
 const A0=()=>({z:'pueblo',sx:150,dead:[],cg:0,co:0,du:0,it:{ga:1,zu:0,pl:0},eq:[],fl:{},h:[],m:[0,''],cap:2,sec:0});
 const bolsaEq=q=>Array.isArray(q)?q.filter(id=>typeof id=='string'&&Object.hasOwn(EQ,id)).slice(0,60):[];
-const aven=a=>{const o=A0();if(!a)return o;o.z=ZONAS[a.z]?a.z:'pueblo';o.sx={sendero:70,hondo:70,claro:70,charca:70,cueva:70,colina:1430}[o.z]||150;o.co=int(a.co,0,9999);o.du=int(a.du,0,100);for(const i in o.it)o.it[i]=int(a.it?.[i],0,99);/* otra versión de la historia: se conservan héroes, monedas y cosas, y la aventura empieza de nuevo */if(a.cap===2)for(const f in a.fl)if(FLG.test(f)&&a.fl[f])o.fl[f]=1;if(a.cap!==2)o.z='pueblo';o.eq=bolsaEq(a.eq);return o};
+const aven=a=>{const o=A0();if(!a)return o;o.z=ZONAS[a.z]?a.z:'pueblo';o.sx={sendero:70,hondo:70,claro:70,ladera:70,cenizal:70,sala:70,charca:70,cueva:70,colina:1430}[o.z]||150;o.co=int(a.co,0,9999);o.du=int(a.du,0,100);for(const i in o.it)o.it[i]=int(a.it?.[i],0,99);/* otra versión de la historia: se conservan héroes, monedas y cosas, y la aventura empieza de nuevo */if(a.cap===2)for(const f in a.fl)if(FLG.test(f)&&a.fl[f])o.fl[f]=1;if(a.cap!==2)o.z='pueblo';o.eq=bolsaEq(a.eq);return o};
 const LLAVE='duo-bosque-rpg-1';let SAV={yo:null,co:null,A:null,t:0},nube=null,tg=0,prestado=false,ajena=false;/* ajena: sigo la aventura de otra persona, la mía no se pisa */// prestado: llevo al héroe de otra persona
 try{const s=JSON.parse(localStorage.getItem(LLAVE));if(s)SAV={yo:s.yo&&heroe(s.yo),co:s.co&&heroe(s.co),A:s.A&&aven(s.A),t:+s.t||0}}catch(e){}
 function guarda(){if(S_){const A=S_.A;SAV.yo=clon(A.h[me]);if(solo&&!prestado)SAV.co=clon(A.h[1-me]);const inv=!host||ajena,v=inv&&SAV.A,mx=(a,b)=>v?Math.max(a||0,b):b;SAV.A={cap:2,z:A.z,co:mx(v&&v.co,A.co),du:A.du,it:Object.fromEntries(Object.keys(A.it).map(q=>[q,mx(v&&v.it[q],A.it[q])])),eq:inv?SAV.A?.eq||[]:[...A.eq],fl:{...(inv?SAV.A?.fl:{}),...A.fl}}}
@@ -25,9 +26,10 @@ const pub=o=>{Object.assign(my,o);if(room)room.presence(o).catch(()=>{})};
  lobby.onPeers(({peers})=>{if(mode!='lobby')return;$('wl').replaceChildren(...peers.filter(p=>!p.sameTab&&/^[a-z]{4}$/.test(p.presence.wait||'')).slice(0,5).map(p=>{const b=document.createElement('button');b.textContent=`Unirme a ${String(p.presence.nm||'alguien').slice(0,12)}`;b.onclick=()=>join(p.presence.wait,false);return b}))},()=>{lobby=null;portada()})})();
 let pn=0,best=9,probes=0;
 function look(){if(!room)return;const ps=room.peers().filter(p=>!p.sameTab&&p.presence.role==(host?'g':'h'));
+ if(ps[0]&&ps[0].presence.ver!==VER){leave(ps[0].presence.ver>VER?'Hay una versión nueva del juego. Recarga la página y entra otra vez.':'Tu pareja tiene una versión anterior del juego. Que recargue la página, y entrad los dos otra vez.');return}
  /* en la web llega primero quien ha entrado más tarde: si alguien recarga, se cambia a su conexión nueva sin esperar a que caduque la vieja */
  if(partner&&S_&&ps[0]?.n&&ps[0].peer!=partner){if(host){if(ps[0].presence.h?.u===S_.A.h[1].u){partner=ps[0].peer;visto=0;pub({to:partner,ak:null,po:null})}}
-  else{guarda();partner=ps[0].peer;best=9;probes=pn;cola=[];nrq=0;pub({to:partner,h:SAV.yo,rq:null,c:null,res:null})}}
+  else{guarda();partner=ps[0].peer;best=9;probes=pn;cola=[];/* nrq sigue subiendo */pub({to:partner,h:SAV.yo,rq:null,c:null,res:null})}}
  if(host&&!partner&&ps.length&&ps[0].presence.h){partner=ps[0].peer;pub({to:partner});lobby.presence({wait:null}).catch(()=>{});rem=ps[0].presence;const A=aven(SAV.A);A.h=[clon(SAV.yo),heroe(rem.h)];nueva(A);return}
  if(!host&&!partner&&ps.length){partner=ps[0].peer;pub({to:partner})}
  let p=ps.find(p=>p.peer==partner);
@@ -37,7 +39,7 @@ function look(){if(!room)return;const ps=room.peers().filter(p=>!p.sameTab&&p.pr
   if(!p)return}
  lostAt=0;rem=p.presence;if(host&&S_&&!my.to){pub({to:partner});lobby?.presence({wait:null}).catch(()=>{})}
  if(host){const a=rem.pi;if(a&&typeof a.t=='number'&&a.n!==my.po?.n)pub({po:{n:a.n,t:a.t,m:raw()}});
-  const r=rem.rq;if(Array.isArray(r)&&r[0]>visto){visto=r[0];corre(1,r[1],r.slice(2));pub({ak:visto})}}
+  /* solo valen las órdenes dirigidas a esta conexión, no las que quedaron de antes de recargar */const r=rem.to===room.peers().find(p=>p.sameTab)?.peer&&rem.rq;if(Array.isArray(r)&&r[0]>visto){visto=r[0];corre(1,r[1],r.slice(2));pub({ak:visto})}}
  else{const o=rem.po;if(o&&o.n===pn&&my.pi?.n===o.n&&probes<o.n){probes=o.n;const n=raw(),rt=n-o.t;if(rt<best){best=rt;off=o.m-(o.t+n)/2}}
   if(rem.to&&rem.to!==room.peers().find(p=>p.sameTab)?.peer&&mode=='wait'&&raw()-espera>7){leave('Esa partida ya está completa.');return}
   if(cola.length&&rem.ak>=cola[0][0]){cola.shift();if(cola.length)pub({rq:cola[0]})}
@@ -49,12 +51,12 @@ setInterval(()=>{if(room&&!host&&partner){pn++;pub({pi:{n:pn,t:raw()}})}},900);
 async function join(c,h){if(mode!='lobby'||!lobby)return;wake();mode='wait';espera=raw();host=h;me=h?0:1;solo=false;code=c;aviso('Conectando…');portada();
  let r;try{r=await lobby.join('duo-'+c)}catch(e){if(mode!='wait'||code!=c)return;leave('No se ha podido conectar. Prueba otra vez.');return}
  if(mode!='wait'||code!=c){r.leave().catch(()=>{});return}/* se canceló mientras conectaba */room=r;
- off=0;ajena=false;best=9;probes=pn;partner=null;S_=null;rem={};lostAt=0;cola=[];nrq=visto=0;pub({role:h?'h':'g',h:h?null:SAV.yo,st:null,w:null,c:null,rq:null,ak:null,res:null,to:null,pi:null,po:null});
+ off=0;ajena=false;best=9;probes=pn;partner=null;S_=null;rem={};lostAt=0;cola=[];nrq=visto=0;pub({ver:VER,role:h?'h':'g',h:h?null:SAV.yo,st:null,w:null,c:null,rq:null,ak:null,res:null,to:null,pi:null,po:null});
  room.onPeers(()=>{try{look()}catch(e){console.error(e)}});
  if(h){lobby.presence({wait:c,nm:SAV.yo.n}).catch(()=>{});aviso(window.RED?'Mándale el enlace a tu pareja. Siempre es el mismo: guardadlo para otras veces.':'Partida creada. Que tu pareja abra esta página, se haga su animal y toque «Unirme».')}else aviso(window.RED?'Esperando a tu pareja. Tiene que abrir el juego y tocar «Jugar con otra persona».':'Entrando en la partida…');portada()}
 function leave(t){if(S_)guarda();room?.leave().catch(()=>{});room=null;partner=null;lobby?.presence({wait:null}).catch(()=>{});mode='lobby';introV=0;solo=host=true;prestado=ajena=false;me=0;S_=L=null;off=0;my={};rem={};lostAt=0;cierra();aviso(t||'');portada()}
 function jugarSolo(){wake();prestado=ajena=false;off=0;solo=host=true;me=0;mode='play';const A=aven(SAV.A);A.h=[clon(SAV.yo),clon(SAV.co)];nueva(A)}
-function nueva(A){for(const h of A.h)if(h.hp<1)h.hp=1;S_=null;mVisto=0;/* si se cerró el juego sin elegir la mejora o sin ver el final, se retoma ahí */const f=A.fl.jefe&&!A.fl.fin?1:0;next({q:0,v:0,A},{ph:A.h.some(h=>h.up>0)?'lvl':f?'fin':'w',fin:f})}
+function nueva(A){for(const h of A.h)if(h.hp<1)h.hp=1;S_=null;mVisto=0;/* si se cerró el juego sin elegir la mejora o sin ver el final, se retoma ahí */const f=A.fl.jefe&&!A.fl.fin?1:A.fl.olv&&!A.fl.fin2?2:(A.fl.verdad||A.fl.secreto)&&!A.fl.fin3?3:0;next({q:0,v:0,A},{ph:A.h.some(h=>h.up>0)?'lvl':f?'fin':'w',fin:f})}
 
 /* ---------- Estado ---------- */
 const next=(s,o)=>{const n={q:s.q,v:0,A:clon(s.A),B:s.B&&clon(s.B),p:[],end:0,ac:null,...o};n.q++;n.t0=clk()+(n.ph=='do'?.35:.2);if(n.ph=='w'||n.ph=='fin')delete n.B;enter(n);pub({st:S_});if(n.ph!='do'&&n.ph!='cmd')guarda()};
@@ -67,10 +69,14 @@ const OPS={
  cofre(w,id){const o=ZONAS[S_.A.z].ob.find(o=>o.id==id&&o.t=='k');if(o&&!S_.A.fl[id])muta(A=>{A.fl[id]=1;if(o.eq){A.eq.push(...o.eq);dice(A,`${o.tx} Míralo en Equipo`);return}if(o.it=='mo')A.co+=o.c;else A.it[o.it]+=o.c;dice(A,o.it=='mo'?`¡${o.c} monedas!`:`¡${OBJ[o.it].n}${o.c>1?' ×'+o.c:''}!`)})},
  mision(){const f=sinArma(S_.A);if(!S_.A.fl.q1||f.length)muta(A=>{if(!A.fl.q1)A.it.ga+=2;A.fl.q1=1;for(const h of sinArma(A))A.eq.push('a'+h.j+0);dice(A,'Recibís: '+(f.map(h=>OFICIO[h.j].am[0]).join(' y ')||'2 galletas'))})},
  premio(){if(S_.A.fl.miga&&!S_.A.fl.pr)muta(A=>{A.fl.pr=1;A.co+=30;dice(A,'Recibís 30 monedas')})},
- marca(w,f){if(!/^(intro|puente|farol|e[1-4])$/.test(f)||S_.A.fl[f]||f=='puente'&&!S_.A.fl.c1||f=='farol'&&!S_.A.fl.c2)return;muta(A=>{A.fl[f]=1;if(f=='puente')dice(A,'El puente ya aguanta');if(f=='farol')dice(A,'Recibís el farolillo de Berta')})},
+ marca(w,f){if(!/^(intro|cap2|puente|farol|vela|e[1-8])$/.test(f)||S_.A.fl[f]||f=='puente'&&!S_.A.fl.c1||f=='farol'&&!S_.A.fl.c2)return;muta(A=>{A.fl[f]=1;if(f=='puente')dice(A,'El puente ya aguanta');if(f=='farol')dice(A,'Recibís el farolillo de Berta')})},
  manza(){if(S_.A.fl.man&&!S_.A.fl.manR)muta(A=>{A.fl.manR=1;A.eq.push('buf');cura(A);dice(A,'Recibís una bufanda gorda')})},
  ovillo(){if(S_.A.fl.ovi&&!S_.A.fl.ovR)muta(A=>{A.fl.ovR=1;A.eq.push('laz');dice(A,'Recibís un lazo valiente')})},
  coge(w,id){const o=ZONAS[S_.A.z].ob.find(o=>o.id==id&&o.t=='i');if(o&&!S_.A.fl[o.no])muta(A=>{A.fl[o.no]=1;dice(A,id=='ovi'?'¡El ovillo de la abuela Lana!':'¡Manzanilla para Bostezo!')})},
+ recuerdo(w,r){if(/^r[1-3]$/.test(r)&&S_.A.z=='ladera'&&!S_.A.fl[r])muta(A=>{A.fl[r]=1;dice(A,`Recuerdo de ${['Bruna','Tizón','Nube'][r[1]-1]}: ${recs(A.fl)} de 3`)})},
+ porton(w,n){const f=S_.A.fl;if(S_.A.z!='ladera'||f.porton||!f.m4||recs(f)<3)return;muta(A=>{if(n===1){A.fl.porton=1;dice(A,'El cerrojo cede. El portón se abre')}else dice(A,'La madera calla. Ese no era su nombre')})},
+ /* las escenas importantes se abren también en el otro móvil */escena(w,id){if(!solo&&typeof id=='string'&&id.length<8)muta(A=>{A.es=[(A.es?.[0]||0)+1,id,w]})},
+ /* la gran decisión: en pareja hacen falta los dos votos y que coincidan */decidir(w,v){const f=S_.A.fl;if(!['verdad','secreto'].includes(v)||!f.fin2||f.verdad||f.secreto)return;const o=solo?v:S_.A.vo?.[1-w];if(o===v){const A=clon(S_.A);delete A.vo;A.fl[v]=1;return next({...S_,A},{ph:'fin',fin:3})}muta(A=>{if(o){A.vo=null;dice(A,'No estáis de acuerdo. Habladlo y volved con Croa')}else{A.vo={[w]:v};dice(A,`${nom(w)} ya ha decidido. Falta ${nom(1-w)}`)}})},
  flor(w,i){if(S_.A.fl.comp||S_.A.z!='charca')return;muta(A=>{if(i===(A.sec||0))A.sec=i+1;else{A.sec=i===0?1:0;if(!A.sec)dice(A,'Ese no era el orden. Probad otra vez')}if(A.sec==3){A.fl.comp=1;dice(A,'¡Los juncos se apartan!')}})},
  practica(){if(S_.ph!='w'||S_.A.z!='pueblo')return;S_.A.dead=S_.A.dead.filter(d=>d!='pr');empieza('pr',0,1255)},
  miga(){if(!S_.A.fl.miga)muta(A=>{A.fl.miga=1;dice(A,'Miga vuelve a la villa')})},
@@ -82,9 +88,9 @@ const OPS={
  // poner (id) o quitar ('') algo en un sitio; lo que llevaba vuelve a la bolsa
  equipar(w,i,s,id){const h=S_.A.h[i],k=S_.A.eq.indexOf(id);if(S_.ph!='w'||!h||!(solo||i==w)||!(s>=0&&s<4)||id&&(k<0||!vaCon(h,id,s))||!id&&!h.e[s])return;muta(A=>{const h=A.h[i];if(id)A.eq.splice(k,1);if(h.e[s])A.eq.push(h.e[s]);h.e[s]=id||'';h.hp=Math.min(h.hp,MH(h));h.pm=Math.min(h.pm,MP(h))})},
  usar(w,q,i){if(S_.ph!='w'||!(S_.A.it[q]>0)||!S_.A.h[i])return;muta(A=>{const h=A.h[i];if(q=='pl')return;A.it[q]--;if(q=='ga')h.hp=Math.min(MH(h),h.hp+8);else h.pm=Math.min(MP(h),h.pm+6);dice(A,`${h.n} toma: ${OBJ[q].n}`)})},
- ir(w,z){if(S_.ph!='w')return;const de=ZONAS[S_.A.z],s=de.sa.find(s=>s.to==z)||de.ob.find(o=>o.t=='p'&&o.to==z&&{sx:70}),f=S_.A.fl;if(!s||s.si&&!f[s.si])return;const A=clon(S_.A);A.z=z;A.sx=s.sx||70;A.sec=0;A.dead=[];A.cg=0;next({...S_,A},{ph:'w'})},
+ ir(w,z){if(S_.ph!='w')return;const de=ZONAS[S_.A.z],s=de.sa.find(s=>s.to==z)||de.ob.find(o=>o.t=='p'&&o.to==z&&{sx:70}),f=S_.A.fl;if(!s||s.si&&!f[s.si]||s.ab&&!s.ab(f))return;const A=clon(S_.A);A.z=z;A.sx=s.sx||70;A.sec=0;A.dead=[];A.cg=0;next({...S_,A},{ph:'w'})},
  lucha(w,id,fs,x){if(S_.ph=='w')empieza(id,fs,x,solo?lider:w)},
- subir(w,i,q){if(S_.ph!='lvl'||!(S_.A.h[i]?.up>0)||!(solo||i==w))return;muta(A=>{const h=A.h[i];h.up--;if(q=='hp'){h.mh+=4;h.hp+=4}else if(q=='pm'){h.mp+=4;h.pm+=4}else h.at++});if(!S_.A.h.some(h=>h.up>0))next(S_,{ph:S_.fin?'fin':'w'})},
- seguir(w,q){if(q!==S_.q)return;if(S_.ph=='win')next(S_,S_.A.h.some(h=>h.up>0)?{ph:'lvl',fin:S_.fin}:{ph:S_.fin?'fin':'w'});else if(S_.ph=='lose'){const A=clon(S_.A);cura(A);A.z='pueblo';A.sx=300;A.dead=[];A.cg=0;dice(A,'Bostezo os ha traído a la villa');next({...S_,A},{ph:'w'})}else if(S_.ph=='fin'){const A=clon(S_.A);A.fl.fin=1;next({...S_,A},{ph:'w'})}}};
+ subir(w,i,q){if(S_.ph!='lvl'||!(S_.A.h[i]?.up>0)||!(solo||i==w))return;muta(A=>{const h=A.h[i];h.up--;if(q=='hp'){h.mh+=4;h.hp+=4}else if(q=='pm'){h.mp+=4;h.pm+=4}else h.at++});if(!S_.A.h.some(h=>h.up>0))next(S_,{ph:S_.fin?'fin':'w',fin:S_.fin||0})},
+ seguir(w,q){if(q!==S_.q)return;if(S_.ph=='win')next(S_,S_.A.h.some(h=>h.up>0)?{ph:'lvl',fin:S_.fin}:{ph:S_.fin?'fin':'w',fin:S_.fin||0});else if(S_.ph=='lose'){const A=clon(S_.A);cura(A);const mt=['ladera','cenizal','sala'].includes(A.z);A.sx=mt?A.z=='ladera'?150:270:300;A.z=mt?A.z=='ladera'?'ladera':'cenizal':'pueblo';A.dead=[];A.cg=0;dice(A,mt?'Hollín os ha arrastrado hasta la hoguera':'Bostezo os ha traído a la villa');next({...S_,A},{ph:'w'})}else if(S_.ph=='fin'){/* en pareja se espera a que los dos terminen de leer */if(!solo){const v=(S_.vi||0)|M(w);if(v!=3){muta((A,s)=>{s.vi=v});return}}const A=clon(S_.A),n=S_.fin||1;A.fl[['','fin','fin2','fin3'][n]]=1;if(n==2){A.z='cenizal';A.sx=880}if(n==3){A.z='pueblo';A.sx=850}if(n>1){A.dead=[];A.cg=0;cura(A)}next({...S_,A},{ph:'w'})}}};
 /* fuera del paseo solo valen las órdenes de su fase */
 function corre(w,n,a){try{if(S_&&(S_.ph=='w'||n=='subir'||n=='seguir')&&Object.hasOwn(OPS,n))OPS[n](w,...a)}catch(e){console.error(e)}}
