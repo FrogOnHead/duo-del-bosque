@@ -30,13 +30,17 @@ const MANO=[[[33,-23,.66],[45,-31,1.42],[-37,-38,-.72],[43,-25,1.72],[57,-58,.24
  [[37,-24,.34],[45,-33,.85],[-39,-38,-.3],[42,-29,1.05],[58,-54,.14]],
  [[27,-21,.8],[42,-29,1.5],[-1,-22,1.38],[45,-26,1.54],[57,-54,.22]]],
  PUNO=[[25,-20],[49,-32],[-35,-35],[45,-29],[56,-64]];
-/* Brazo de papel: del hombro a la mano con un codo suave; q = cuánto se dobla */
-const brazo=(x,y,u,v,q,f,piel,gr=0)=>{const n=Math.hypot(u-x,v-y)||1,mx=(x+u)/2-(v-y)/n*q,my=(y+v)/2+(u-x)/n*q,d=`M${x} ${y}Q${mx} ${my} ${u} ${v}`;g.save();g.translate(.6,1.6);ln(d,11.5,osc(f,.3));g.restore();ln(d,9.5,f);dot(u,v,gr||6.2,gr||6.2,piel)};
-function animal(P,k,job,wt){const a=PELO[k.a],b=k.b==k.a?osc(PELO[k.b],.35):PELO[k.b],m=PELO[k.m],d=osc(a),ves=k.ro!=null,T=TELA[ves?k.te||0:0],bota=ves?osc(T,.45):0,manga=k.ro==1?mix(T,'#fff6e2',.62):k.ro==3?'#4a4f5e':a,Td=osc(T),Tl=mix(T,'#fff3c4',.6),dog=k.sp==1,coon=k.sp==2,mask=k.pt==2&&!coon,fin=mask?b:a,osco=coon?b:fin,an5=k.co==4;
+/* Brazo de papel: sale del hombro por debajo de la cabeza, sin reborde; solo una sombra suave por abajo. man = color de la manga corta */
+const brazo=(x,y,u,v,q,f,piel,gr=0,man=0)=>{const n=Math.hypot(u-x,v-y)||1,mx=(x+u)/2-(v-y)/n*q,my=(y+v)/2+(u-x)/n*q,d=`M${x} ${y}Q${mx} ${my} ${u} ${v}`,sua=c=>osc(c,.13);
+ g.save();g.translate(.2,1.3);ln(d,9.4,sua(f));g.restore();ln(d,9.2,f);
+ const h=k=>[(1-k)*(1-k)*x+2*k*(1-k)*mx+k*k*u,(1-k)*(1-k)*y+2*k*(1-k)*my+k*k*v].join(' '),pata=()=>{if(piel!=f)ln(`M${h(.8)}L${u} ${v}`,9.2,piel)};/* la pata acaba en su color, sin bola */pata();if(gr>6)dot(u,v,gr,gr,piel);
+ if(man){const k=.5,ax=x+(mx-x)*k,ay=y+(my-y)*k,bx=mx+(u-mx)*k,by=my+(v-my)*k,e=`M${x} ${y}Q${ax} ${ay} ${(ax+bx)/2} ${(ay+by)/2}`;g.save();g.lineCap='butt';g.translate(.2,1.2);ln(e,11.4,sua(man));g.translate(-.2,-1.2);ln(e,11,man);g.restore();dot(x,y,5.5,5.5,man)}
+ /* para cerrar la mano por encima del mango, una vez puesta el arma */return()=>{ln(`M${h(.72)}L${h(.86)}L${u} ${v}`,9.2,f);pata()}};
+function animal(P,k,job,wt){const a=PELO[k.a],b=k.b==k.a?osc(PELO[k.b],.35):PELO[k.b],m=PELO[k.m],d=osc(a),ves=k.ro!=null,T=TELA[ves?k.te||0:0],bota=ves?osc(T,.45):0,man=ves&&k.ro!=2?osc(T,.1):0,Td=osc(T),Tl=mix(T,'#fff3c4',.6),dog=k.sp==1,coon=k.sp==2,mask=k.pt==2&&!coon,fin=mask?b:a,osco=coon?b:fin,mano_=osco==a?a:mix(osco,a,.18),an5=k.co==4;
  const con=wt!=null&&wt>=0,pw=P.n?4:P.w||0,an=[0,-4,0,4,0,5][P.l||0],[hx,hy,ang]=con?MANO[job][pw]:[...PUNO[pw],0],atras=pw==2&&hx<-9,ux=hx+(pw?0:P.l==5?7:an),uy=hy+(pw?0:(P.l==5?-13:0)+P.s*.6),
   arma=()=>at(ux,uy,ang+(pw?0:P.s*.03+(P.l==5?-.15:0)),()=>ARMAS[job](P,wt));
  /* al coger impulso, el arma y su brazo quedan detrás del cuerpo: no tapan la cara */
- if(atras){if(con)arma();brazo(-9,-37,ux,uy,-5,manga,osco,con?6.2:8)}
+ if(atras){if(con)arma();brazo(-9,-37,ux,uy,-5,a,mano_,con?0:7.5,man)}
  /* capa por detrás */
  if(k.ro==2)F('M-16 -42L18 -42L16 -10Q-4 -4 -34 -9Q-26 -26 -16 -42Z',T,['M-40 -14H20V0H-40Z',Td],['M4 -46H24V0H8Z',SM]);
  /* cola */
@@ -56,7 +60,9 @@ function animal(P,k,job,wt){const a=PELO[k.a],b=k.b==k.a?osc(PELO[k.b],.35):PELO
  if(k.ro==1){F('M-14 -46H18L21 -13H-17Z',T,['M10 -48H28V-10H12Z',Td],['M-14 -47H18V-42H-14Z',Tl]);ln('M-15 -36L-4 -26M-15 -29L-9 -24M-8 -41L8 -27M2 -41L17 -28M12 -41L19 -35M-4 -41L-15 -31M8 -41L-8 -26M18 -40L2 -26M19 -32L12 -26',1.2,osc(T,.4));cinto()}
  if(k.ro==3){F('M-14 -46H18L23 -11H-19Z','#565c6c',['M8 -46H30V-8H12Z','#434856']);ln('M-14 -17H20M-14 -13.500H21',1.4,'#8792a4');F('M-15 -46H19L20 -30Q12 -23 2 -22Q-9 -23 -16 -30Z',T,['M2 -48H26V-18H2Z',Td],['M-10 -43H-6V-30H-10Z',mix(T,'#ffffff',.55)],['M-16 -47H20V-43H-16Z',mix(T,'#ffffff',.3)]);cinto()}
  if(k.ro==2)F('M-14 -46H18L21 -13H-17Z',a,['M-6 -46H12L14 -10H-8Z',m],['M-20 -20H26V-14H-20Z',Td],['M9 -48H28V-10H12Z',SM]);
- if(!atras)brazo(-12,-37,P.l==5?-31:pw==1||pw==3?-27:-22-an,P.l==5?-33:pw==1||pw==3?-27:-21,P.l==5?-3:3,manga,osco,5.4);
+ if(!atras)brazo(-12,-37,P.l==5?-31:pw==1||pw==3?-27:-22-an,P.l==5?-33:pw==1||pw==3?-27:-21,P.l==5?-3:3,a,mano_,0,man);
+ /* brazo de delante: por debajo de la cabeza; la mano y el arma van después */
+ const cod=pw==4?12:pw==1||pw==3?2:pw==2?-4:4,x0=pw==2?-7:pw==4?16:14;const cierra_=atras?brazo(13,-36,31,-29,5,a,mano_,0,man):brazo(x0,-36,ux,uy,cod,a,mano_,con?0:pw==1?8:pw==3?7:pw==4?11:0,man);
  if(k.ro==2){F('M-17 -47H21V-38H-17Z',T,['M10 -48H22V-36H10Z',Td]);dot(6,-39,4,4,'#f3cf57')}
  if(k.bf){F('M-19 -48H23V-37H-19Z','#eab542',['M9 -50H26V-35H9Z','#c9912d'],['M-14 -50h5v16h-5ZM4 -50h5v16h-5Z','#fff0b8']);F('M-15 -40L-27 -20L-16 -22L-7 -39Z','#eab542',['M-28 -26L-10 -29V-24L-28 -20Z','#fff0b8'])}
  if(k.hm)for(const[x,q]of[[-18,1],[24,-1]])at(x,-36,-.3*q,()=>{g.scale(1.2,1.3);const u=k.hm==1?'#7a4f35':'#aab7c6',v=osc(u,.3);F('M-13 6Q-13 -8 0 -8Q13 -8 13 6Z',u,['M2 -10H16V8H4Z',v],['M-14 2H14V7H-14Z',k.hm==1?'#4d352b':'#7f8ea2']);dot(-7,4.500,1.3,1.3,'#f3e6c8');dot(0,4.500,1.3,1.3,'#f3e6c8');dot(7,4.500,1.3,1.3,'#f3e6c8')});
@@ -94,12 +100,10 @@ function animal(P,k,job,wt){const a=PELO[k.a],b=k.b==k.a?osc(PELO[k.b],.35):PELO
   if(k.go==4){F('M-22 -44Q-22 -78 -6 -77L4 -72L16 -78Q34 -76 34 -44Z','#6b4636',['M14 -82H40V-40H20Z','#50332a'],['M-26 -56Q4 -62 38 -56V-46Q4 -52 -26 -46Z','#a93a3b']);F('M26 -54Q46 -66 44 -90Q30 -84 24 -62Z','#e6ecf4',['M30 -58L46 -88V-54Z','#b3becb']);F('M-58 -44Q-30 -58 4 -56Q40 -58 66 -46Q46 -34 4 -42Q-36 -34 -58 -44Z','#7d5440',['M6 -40L70 -54V-30H0Z','#5e3d30'])}
   if(k.go==5){F('M-37 -39Q4 -50 42 -39V-34Q4 -45 -37 -34Z','#d3dbe6',['M22 -48H50V-30H22Z','#9aa8b8']);F('M4 -58L13 -45L4 -36L-5 -45Z','#d3dbe6');F('M4 -54L10 -45L4 -39L-2 -45Z','#3f86d8',['M4 -56H12V-36H4Z','#2f62a8'])}
   if(k.go==4&&k.or<2)punta()});
- /* brazo de delante, con el arma agarrada */
- if(atras){brazo(13,-36,31,-29,5,manga,fin,5.8);return}
- const cod=pw==4?12:pw==1||pw==3?2:pw==2?-4:4,x0=pw==2?-7:pw==4?16:14;
- if(!con){brazo(x0,-37,ux,uy,cod,manga,fin,pw==1?9:pw==3?8:pw==4?11.5:6);if(pw==1||pw==3)ln(`M${ux+4} ${uy-5}v3M${ux+6} ${uy}v3`,1.6,osc(fin,.4));
-  if(pw==4){const q=mix(m,'#f0a090',.4);for(const[x,y]of[[-9,-10],[0,-14],[9,-10]]){dot(ux+x,uy+y,4.6,5,fin);dot(ux+x,uy+y+1,2.4,2.6,q)}dot(ux+1,uy+2,6,5.6,q)}return}
- if(job==1){brazo(x0,-37,ux,uy,cod,manga,osco);arma()}else{arma();brazo(x0,-37,ux,uy,cod,manga,osco)}}
+ if(atras)return;
+ if(!con){if(pw==1||pw==3)ln(`M${ux+4} ${uy-5}v3M${ux+6} ${uy}v3`,1.6,osc(mano_,.25));
+  if(pw==4){const q=mix(m,'#f0a090',.4);dot(ux,uy,11,11,mano_);for(const[x,y]of[[-9,-10],[0,-14],[9,-10]]){dot(ux+x,uy+y,4.6,5,mano_);dot(ux+x,uy+y+1,2.4,2.6,q)}dot(ux+1,uy+2,6,5.6,q)}return}
+ /* el arma, y los dedos por encima del mango */arma();if(job!=1)cierra_()}
 
 /* Aspecto = animal + lo que lleva puesto (h.e: arma, cuerpo, cabeza, cuello) */
 const aspecto=h=>{const k=sano(h.k),e=h.e||[];for(const id of e){const q=EQ[id];if(q)Object.assign(k,q.v)}return k},armaDe=h=>EQ[h.e?.[0]]?.t??-1;

@@ -3,7 +3,7 @@
 const base=Date.now()-performance.now(),raw=()=>(base+performance.now())/1000;let off=0;const clk=()=>raw()+off;
 const int=(v,a,b,d=a)=>Number.isInteger(v)&&v>=a&&v<=b?v:d,M=i=>1<<i,rn=(a,b)=>a+Math.random()*(b-a),clon=o=>JSON.parse(JSON.stringify(o));
 let room=null,lobby=null,me=0,host=true,solo=true,mode='lobby',my={},rem={},partner=null,lostAt=0,code='',espera=0,S_=null,L=null,cola=[],nrq=0,visto=0;
-/* número de versión: los dos móviles tienen que llevar la misma */const VER=26;
+/* número de versión: los dos móviles tienen que llevar la misma */const VER=27;
 const mio=i=>solo||i==me,nom=i=>S_?.A.h[i]?.n||'';
 
 /* ---------- Héroes y guardado ---------- */
