@@ -1,7 +1,7 @@
 /* ================= TALENTOS, RUNAS Y EQUIPO DEL CAPÍTULO 4 =================
-   h.ta = 13 cifras: las 4 pasivas del oficio (0 a 3) y las 9 habilidades (0 a 2). Un punto por nivel a partir del 8.
+   h.ta = 13 cifras: las 4 pasivas del oficio (0 a 3) y las 9 habilidades (0 a 2). Un punto por nivel a partir del 15.
    h.en = 4 cifras, una por sitio (arma, cuerpo, cabeza, hombros): 0 nada, 1 a 3 la primera runa, 4 a 6 la segunda. */
-const NV_TA=7,TA0='0'.repeat(13),EN0='0000',cuentaTa=t=>[...t||''].reduce((a,c)=>a+ +c,0),puntos=h=>Math.max(0,h.lv-NV_TA),libres=h=>puntos(h)-cuentaTa(h.ta);
+const NV_TA=14,TA0='0'.repeat(13),EN0='0000',cuentaTa=t=>[...t||''].reduce((a,c)=>a+ +c,0),puntos=h=>Math.max(0,h.lv-NV_TA),libres=h=>puntos(h)-cuentaTa(h.ta);
 const sanaTa=(t,lv)=>typeof t=='string'&&/^[0-3]{4}[0-2]{9}$/.test(t)&&cuentaTa(t)<=Math.max(0,lv-NV_TA)?t:TA0,sanaEn=t=>typeof t=='string'&&/^[0-6]{4}$/.test(t)?t:EN0;
 const compa={k:'eco',n:'Compañerismo',d:r=>`Si los dos atacáis al mismo enemigo, cada golpe tuyo hace ${2*r} más.`};
 const PAS=[[{k:'fil',n:'Filo fino',d:r=>`Tus golpes perfectos hacen un ${8*r} % más.`},compa,{k:'imp',n:'Impulso',d:r=>`Tras una esquiva perfecta, tu siguiente golpe hace ${5*r} más.`},{k:'vid',n:'Vitalidad',mh:5,d:r=>`+${5*r} de vida.`}],
@@ -56,5 +56,5 @@ RUNA.forEach((L_,s)=>L_.forEach((_,t)=>DIB['rn'+s+t]=()=>{const f=[['#e0602a','#
 /* ---------- Jefes del capítulo 4: cada uno pide algo a los dos. re = qué hace, cada tres rondas ---------- */
 ENE.colmillo2.re='gu';ENE.notario.re='ci';ENE.draga.re='ca';ENE.severo.re='du';
 /* Un poco más duros que los del capítulo 3, y con mejor botín: hay más cosas en las que gastarlo */
-for(const[t,at,hp]of[['plateado',3,1.1],['halcon',3,1.1],['zapador',2,1.1],['medico',2,1.1],['ariete',3,1.1],['veterano',3,1.1],['colmillo2',3,1.1],['notario',6,1.25],['draga',4,1.15],['severo',5,1.35]]){const E=ENE[t];E.at+=at;E.hp=Math.round(E.hp*hp);E.co=Math.round(E.co*1.9);if(E.jf)E.bo=E.bo.map(([k,p,n])=>k=='ma'?[k,1,2]:k=='ag'&&n<5?[k,1,6]:[k,p,n])}
+for(const[t,at,hp]of[['plateado',2,1.1],['halcon',2,1.1],['zapador',2,1.1],['medico',2,1.1],['ariete',2,1.1],['veterano',2,1.1],['colmillo2',2,1.05],['notario',5,1.2],['draga',3,1.05],['severo',4,1.3]]){const E=ENE[t];E.at+=at;E.hp=Math.round(E.hp*hp);E.co=Math.round(E.co*1.9);if(E.jf)E.bo=E.bo.map(([k,p,n])=>k=='ma'?[k,1,2]:k=='ag'&&n<5?[k,1,6]:[k,p,n])}
 ENE.ariete.bo.push(['ma',.3]);ENE.plateado.bo.push(['ma',.1]);ENE.medico.bo.push(['cz',.4]);ENE.zapador.bo.push(['br',.5]);ENE.veterano.bo.push(['ag',.5]);ENE.plateado.bo[0]=['ag',.8,2];ENE.draga.bo.push(['ag',1,4]);
