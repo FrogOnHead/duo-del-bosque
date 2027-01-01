@@ -1,0 +1,11 @@
+/* Pruebas de las reglas: node garra/taller/pruebas.js */
+const R = require('../reglas.js'), fs = require('fs'); let mal = 0, bien = 0; const ok = (c, t) => { c ? bien++ : (mal++, console.log('MAL:', t)); };
+const C = (e, n) => e * 5 + n - 1, mesa = (a, b, fa = [], fb = [], tr = true) => { const S = R.nueva(7); S.trucos = tr; for (const [j, c] of [[0, a], [1, b]]) { const t = [...S.mano[j], ...S.mazo[j]].filter(x => x != c); S.mano[j] = [c, ...t.slice(0, 4)]; S.mazo[j] = t.slice(4); } S.fichas = [[...fa], [...fb]]; return S; };
+for (const [a, b] of [[0, 2], [1, 0], [2, 1]]) { ok(R.ganador(C(a, 1), C(b, 5)) == 0, 'gana el elemento'); ok(R.ganador(C(b, 5), C(a, 1)) == 1, 'pierde el elemento'); }
+ok(R.ganador(C(0, 3), C(0, 4)) == 1, 'mismo elemento: número'); ok(R.ganador(C(0, 3), C(0, 3)) == -1, 'empate');
+ok(!!R.raya([0, 1, 2]) && !!R.raya([1, 1, 1]) && !R.raya([0, 0, 1, 1]), 'tres en raya'); ok(R.faltan([0, 1]).join() == '2' && R.faltan([0, 0]).join() == '0', 'lo que falta');
+let S = mesa(C(0, 4), C(2, 1)), r = R.juega(S, C(0, 4), C(2, 1)); ok(r.trampa && !S.fichas[0].length, 'trampa'); S = mesa(C(0, 4), C(2, 1), [], [], false); R.juega(S, C(0, 4), C(2, 1)); ok(S.fichas[0].length == 1, 'sin trampa en el asalto 1');
+S = mesa(C(0, 2), C(2, 4), [], [1, 2]); r = R.juega(S, C(0, 2), C(2, 4)); ok(r.quita == 2 && S.fichas[1].join() == '1', 'ladrón');
+S = mesa(C(0, 4), C(2, 4), [1, 2]); R.juega(S, C(0, 4), C(2, 4)); ok(S.gana == 0 && S.coronas[0] == 1, 'gana el asalto');
+for (let i = 0; i < 300; i++) { const A = R.nueva(i * 991), B = R.nueva(i * 991); let t = 0; while (A.fin == null && t < 400) { if (A.gana != null) { R.reparte(A); R.reparte(B); } const a = A.mano[0][i * 7 % 5], b = A.mano[1][(i + t) % 5]; R.juega(A, a, b); R.juega(B, a, b); t++; for (const j of [0, 1]) if (new Set([...A.mano[j], ...A.mazo[j], ...A.pila[j]]).size != 15 || A.mano[j].length != 5) { ok(false, 'se pierden cartas'); t = 400; } } ok(JSON.stringify(A) == JSON.stringify(B), 'misma semilla, misma partida'); ok(A.fin != null, 'termina'); }
+for (let i = 0; i < 15; i++) ok(fs.existsSync(`${__dirname}/../arte/${i}.webp`), 'dibujo ' + i); console.log(bien, 'bien,', mal, 'mal'); process.exit(mal ? 1 : 0);

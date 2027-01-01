@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Tres en Garra</title>
+<meta name="claude:search" content="Juego de cartas rápido para dos personas, cada una en su móvil, o contra la máquina. Los dos eligen carta a la vez: el fuego quema la planta, la planta bebe el agua y el agua apaga el fuego. Quien gana la ronda pone una ficha y gana quien hace tres en raya. Zorros, sapos y mapaches de papel recortado. Parecido a piedra, papel o tijera con estrategia.">
+<meta name="description" content="Fuego, agua, planta y tres en raya. Un duelo de cartas para dos."><meta name="robots" content="noindex">
+<meta property="og:title" content="Tres en Garra"><meta property="og:description" content="Fuego, agua, planta y tres en raya. ¿Juegas?"><meta property="og:image" content="https://frogonhead.github.io/duo-del-bosque/garra/arte/portada.webp">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#ffd877"><link rel="icon" href="arte/icono.png"><link rel="apple-touch-icon" href="arte/icono.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grandstander:wght@600;700;800&display=swap"><link rel="stylesheet" href="estilo.css?v=1"></head><body>
+<svg hidden><defs>
+<symbol id="i-si" viewBox="0 0 24 24"><path d="M4 13l5 6L20 5" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-no" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></symbol>
+<symbol id="i-ig" viewBox="0 0 24 24"><path d="M5 8h14M5 16h14" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></symbol>
+<symbol id="i-co" viewBox="0 0 24 24"><path d="M2 6l5.500 5L12 3l4.500 8L22 6l-2 14H4Z"/></symbol>
+<symbol id="i-fl" viewBox="0 0 24 24"><path d="M3 12h15M12 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</defs></svg>
+<main id="mesa" hidden>
+  <header><b id="n1"></b><span class="co" id="c1"></span><em id="asa"></em><button id="menu">Menú</button></header>
+  <div class="lado"><div class="tab" id="t1"></div><div class="der"><div id="suya"></div><p id="av1"></p></div></div>
+  <div id="arena"><div class="hue" id="h1"></div><div class="hue" id="h0"></div><p id="grito" role="status"></p></div>
+  <div id="ciclo"></div>
+  <div class="lado mio"><div class="tab" id="t0"></div><div class="der"><p id="av0"></p><button id="jugar" class="gordo" disabled>Elige una carta</button></div><span class="co" id="c0"></span></div>
+  <div id="mano"></div><canvas id="fx" aria-hidden="true"></canvas>
+</main>
+<section id="portada"><div class="pie"><h1>Tres en Garra</h1><p id="saludo"></p><div id="opc"></div></div></section>
+<section id="espera" hidden><div class="papel"><h2 id="et"></h2><p id="ex"></p><div id="eb"></div></div></section>
+<div id="velo" hidden><div class="papel" id="hoja" role="dialog" aria-modal="true"></div></div>
+<script src="../firebase-app-compat.js"></script><script src="../firebase-database-compat.js"></script>
+<script src="reglas.js?v=1"></script><script src="sonido.js?v=1"></script><script src="red.js?v=1"></script><script src="juego.js?v=1"></script>
+</body></html>
