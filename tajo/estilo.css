@@ -1,0 +1,107 @@
+/* TAJO: una página de manga. Papel, tinta y un color. */
+:root { --k: #14110f; --w: #f7f5ef; --r: #e0261b; --acc: #e0261b; color-scheme: light; --tit: "Dela Gothic One", Impact, sans-serif; --txt: "Klee One", "Comic Sans MS", cursive; --trama: radial-gradient(var(--k) 21%, transparent 23%) 0 0/6px 6px; }
+* { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--k); color: var(--k); font: 600 16px/1.45 var(--txt); -webkit-user-select: none; user-select: none; touch-action: none; }
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+button:focus-visible { outline: 4px solid var(--r); outline-offset: 2px; }
+button:disabled { cursor: default; }
+#pagina { position: relative; height: 100dvh; max-width: 1400px; margin: auto; background: var(--w); padding: 8px; display: grid; gap: 8px; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
+#vineta { position: relative; border: 4px solid var(--k); overflow: hidden; background: var(--k); }
+#lienzo { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+#vineta.dano::after { content: ""; position: absolute; inset: 0; background: var(--r); animation: dano .45s forwards; pointer-events: none; }
+@keyframes dano { from { opacity: .75 } to { opacity: 0 } }
+
+/* Estado */
+#estado { display: grid; grid-template-columns: auto 1fr 1fr auto; gap: 10px; align-items: center; padding-right: 2px; }
+#piso { font: 400 17px/1 var(--tit); background: var(--k); color: var(--w); padding: 8px 10px; white-space: nowrap; }
+#mon { font-size: 15px; white-space: nowrap; }
+.barra { display: grid; grid-template-columns: auto 1fr; gap: 6px; align-items: center; font-size: 14px; }
+.barra div { position: relative; height: 22px; border: 3px solid var(--k); background: var(--w); transform: skewX(-12deg); overflow: hidden; }
+.barra i { position: absolute; inset: 0 auto 0 0; background: var(--r); transition: width .2s; }
+#luz i { background: #ffc654; }
+#luz.poca div { animation: late .6s infinite alternate; }
+@keyframes late { to { background: var(--r) } }
+.barra b { position: absolute; inset: 0; text-align: center; font: 700 13px/16px system-ui, sans-serif; transform: skewX(12deg); text-shadow: 0 0 3px var(--w), 0 0 3px var(--w), 0 0 2px var(--w); }
+
+/* Narración */
+#rotulo { position: absolute; left: 12px; top: 12px; margin: 0; max-width: calc(100% - 24px); background: var(--w); border: 3px solid var(--k); padding: 7px 12px; font-size: 16px; opacity: 0; transform: translateY(-10px); transition: .15s; pointer-events: none; }
+#rotulo.ver { opacity: 1; transform: none; }
+
+/* Mandos */
+#mandos { min-height: 156px; display: grid; }
+#andar { display: grid; grid-template-columns: 156px 1fr; gap: 8px; }
+#mapa { width: 156px; height: 156px; border: 4px solid var(--k); background: var(--k); display: block; }
+#cruceta { display: grid; grid-template: 1fr 1fr / 1fr 1fr 1fr; gap: 6px; }
+#cruceta button, #luchar > button { border: 4px solid var(--k); background: var(--w); padding: 2px; display: grid; place-content: center; text-align: center; font-size: 14px; line-height: 1.2; touch-action: none; border-radius: 0; }
+#cruceta svg { width: 40px; height: 40px; fill: var(--k); display: block; }
+#cruceta [data-m="f"] { background: var(--acc); } #cruceta [data-m="f"] svg { fill: var(--w); }
+#cruceta button:active, #luchar > button:active { transform: translateY(3px); background: var(--k); color: var(--w); } #cruceta button:active svg { fill: var(--w); }
+#luchar { display: none; grid-template: 1fr 1fr / minmax(0, 1fr) 128px; gap: 8px; height: 156px; }
+#cinto { grid-row: 1 / 3; display: grid; grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); grid-auto-rows: 74px; gap: 6px; overflow-y: auto; align-content: start; touch-action: pan-y; }
+#cinto p { grid-column: 1 / -1; align-self: center; }
+#cinto .casilla { aspect-ratio: auto; } #cinto .casilla img { height: 46px; width: 46px; } #cinto span { font-size: 13px; line-height: 1; white-space: nowrap; overflow: hidden; display: block; width: 100%; }
+#iaido { position: relative; overflow: hidden; font: 400 21px/1 var(--tit) !important; }
+#iaido i { position: absolute; inset: auto 0 0; background: #ffc654; transition: height .2s; } #iaido span { position: relative; }
+#iaido:not(:disabled) { background: var(--r); color: var(--w); animation: pulso .45s infinite alternate; } #iaido:not(:disabled) i { background: var(--r); }
+@keyframes pulso { to { transform: scale(1.05) } }
+#huir small, #cruceta small { display: block; font-size: 13px; }
+body[data-modo="combate"] #andar { display: none; } body[data-modo="combate"] #luchar { display: grid; }
+body:is([data-modo="portada"], [data-modo="refugio"]) :is(#estado, #mandos) { display: none; }
+body:is([data-modo="portada"], [data-modo="refugio"]) #pagina { grid-template-rows: minmax(0, 1fr); }
+#mudo { display: none; position: absolute; right: 20px; top: 20px; border: 3px solid var(--k); background: var(--w); font-size: 14px; padding: 9px 12px; min-height: 44px; z-index: 6; }
+body:is([data-modo="portada"], [data-modo="refugio"]) #mudo { display: block; }
+
+/* Portada */
+#portada { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 0 20px 34px; pointer-events: none; text-align: center; color: var(--w); }
+#portada h1 { position: absolute; top: clamp(72px, 10vh, 100px); left: 0; right: 0; margin: 0; font: 400 clamp(88px, 25vmin, 210px)/.9 var(--tit); color: var(--w); -webkit-text-stroke: clamp(14px, 3.4vmin, 26px) var(--k); paint-order: stroke fill; transform: rotate(-5deg); }
+#portada p { margin: 0 0 14px; font-size: 19px; }
+#jugar, .op.fuerte { background: var(--r); color: var(--w); }
+#jugar { pointer-events: auto; border: 4px solid var(--w); font: 400 21px/1.1 var(--tit); padding: 18px 26px; transform: rotate(-1.5deg); }
+#jugar:active { transform: scale(.96); }
+
+/* Hojas */
+#hoja { position: absolute; inset: 0; display: none; z-index: 5; padding: 16px; background: rgba(20, 17, 15, .55); }
+#hoja.abierta { display: grid; place-items: center; }
+.vin { position: relative; width: 100%; max-width: 480px; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; background: var(--w); border: 5px solid var(--k); padding: 20px; animation: entra .16s ease-out; }
+.alta .vin { animation: none; max-width: 600px; }
+@keyframes entra { from { transform: scale(.9) rotate(-2deg); opacity: 0 } }
+.vin h2 { position: relative; margin: 0 0 8px; font: 400 32px/1.08 var(--tit); padding-right: 74px; }
+.vin h2:only-of-type { text-wrap: balance; }
+.vin h3 { margin: 16px 0 8px; font: 400 17px/1.2 var(--tit); }
+.vin p { margin: 0 0 10px; } .vin ul { margin: 0 0 10px; padding-left: 20px; }
+.kana { position: absolute; right: 12px; top: 8px; font: 400 58px/1 var(--tit); color: var(--r); }
+.tenue { opacity: .72; } .marca, .mala { color: #bb1409; } .bien { color: #08695b; } .mas { color: #08695b; } .menos { color: #bb1409; }
+.ops { display: grid; gap: 8px; margin-top: 14px; }
+.op { text-align: left; border: 3px solid var(--k); background: var(--w); padding: 10px 14px; min-height: 48px; border-radius: 0; }
+.op strong { display: block; font: 400 17px/1.25 var(--tit); } .op small { display: block; font-size: 14px; line-height: 1.35; margin-top: 2px; }
+.op:not(:disabled):active { background: var(--k); color: var(--w); } @media (hover: hover) { .op:not(:disabled):hover { background: var(--k); color: var(--w); } } .op:disabled { opacity: .5; border-style: dashed; } .op.flojo { border-color: transparent; text-decoration: underline; } .op.flojo strong { font: inherit; }
+.capitulo { background: var(--k) !important; } .capitulo .vin { background: var(--k); color: var(--w); border-color: var(--w); padding: 34px 24px; text-align: left; } .capitulo h2 { font-size: 54px; padding: 0; margin-top: 76px; } .capitulo .kana { left: 24px; right: auto; top: 26px; color: var(--acc); font-size: 64px; } .capitulo .op { border-color: var(--w); } .capitulo .marca { color: #ff8b80; }
+.lema { font-size: 20px; line-height: 1.3; }
+.fin { background: rgba(20, 17, 15, .8); } .fin .kana { font-size: 58px; } .fin h2 { padding-right: 96px; font-size: 36px; }
+dl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; border: 3px solid var(--k); margin: 12px 0; } dl div { padding: 8px 4px; text-align: center; border-left: 3px solid var(--k); } dl div:first-child { border: 0; } dt { font-size: 13px; line-height: 1.15; min-height: 2.3em; display: grid; place-content: center; } dd { margin: 0; font: 400 24px/1.1 var(--tit); }
+#hoja.refugio { background: none; place-items: end center; } .refugio .vin { max-height: 64%; }
+
+#hoja.abierta:not(.refugio) ~ #mudo { display: none !important; }
+
+/* Casillas */
+.casilla { position: relative; width: 100%; aspect-ratio: 1; border: 3px solid var(--k); background: var(--w); padding: 2px; display: grid; place-items: center; border-radius: 0; }
+.casilla img { width: 88%; display: block; pointer-events: none; } .casilla:disabled { border-style: dashed; opacity: .4; } .casilla i { position: absolute; right: 2px; top: 0; font: 400 18px/1.2 var(--tit); color: var(--r); }
+.casilla.c2 { background: #ffe9b0; } .casilla.c3 { background: #ffc654; } .casilla.maldita { background: #d9c8ff; } .casilla[aria-pressed="true"] { outline: 4px solid var(--r); }
+.rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 7px; }
+.puesto { display: grid; grid-template-columns: repeat(3, minmax(0, 80px)) 1fr; gap: 10px; align-items: end; margin-top: 12px; } .puesto span { font-size: 14px; } .puesto p { margin: 0; font-size: 14px; line-height: 1.4; }
+.elegido { margin-top: 14px; border-top: 3px solid var(--k); min-height: 110px; padding-top: 2px; } .elegido > .tenue { margin-top: 12px; }
+.ficha { display: grid; grid-template-columns: 96px 1fr; gap: 14px; align-items: start; }
+.saber > div { display: grid; grid-template-columns: 48px 1fr; gap: 10px; align-items: center; margin-bottom: 8px; } .saber img { width: 48px; } .saber p { margin: 0; font-size: 15px; line-height: 1.35; }
+.besti { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; } figure { margin: 0; border: 3px solid var(--k); display: grid; grid-template-rows: 130px auto; } figure img { width: 100%; height: 130px; object-fit: contain; border-bottom: 3px solid var(--k); } figcaption { padding: 7px 8px; font-size: 14px; line-height: 1.3; } .nose > span { font: 400 64px/130px var(--tit); text-align: center; background: var(--trama); border-bottom: 3px solid var(--k); }
+
+@media (max-width: 420px) { #estado { gap: 7px; grid-template-columns: auto 1fr 1fr; } #mon { position: absolute; z-index: 2; right: 18px; top: 58px; background: var(--w); border: 3px solid var(--k); padding: 2px 7px; font-size: 14px; } body[data-modo="combate"] #mon { display: none; } .barra { grid-template-columns: 1fr; } .barra span { display: none; } #andar { grid-template-columns: 136px 1fr; } #mapa { width: 136px; height: 136px; } #mandos { min-height: 136px; } #luchar { height: 136px; } #cruceta button { padding: 0; font-size: 13px; } #rotulo { top: 12px; max-width: calc(100% - 100px); } .vin { padding: 16px; } #piso { font-size: 15px; } .puesto { grid-template-columns: repeat(3, 1fr); } .puesto p { grid-column: 1 / -1; } .puesto br { display: none; } .puesto b { margin-right: 10px; } .rejilla { grid-template-columns: repeat(4, 1fr); } }
+/* Apaisado: la mesa de mandos pasa al lateral */
+@media (min-width: 780px) and (min-aspect-ratio: 11/10) {
+  body:is([data-modo="explora"], [data-modo="combate"]) #pagina { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 270px; } #estado { grid-column: 1 / 3; }
+  #mandos { align-content: end; } #andar { grid-template-columns: 1fr; gap: 10px; } #mapa { width: 270px; height: 270px; } #cruceta { height: 170px; } #luchar { grid-template: minmax(150px, 1fr) 90px 62px / 1fr; height: auto; } #cinto { grid-row: 1; }
+  #portada { align-items: flex-start; padding: 0 0 4vh 6%; } #portada h1 { top: 20vh; left: 5%; right: auto; font-size: min(13vw, 34vh); -webkit-text-stroke-width: 2vw; }
+  #hoja.refugio { place-items: center end; padding-right: 5%; } .refugio .vin { max-height: 92%; max-width: 440px; }
+}
+@media (min-width: 780px) and (min-aspect-ratio: 11/10) and (max-height: 520px) { #mapa { width: 130px; height: 130px; margin: auto; } #cruceta { height: 130px; } #luchar { grid-template: minmax(76px, 1fr) 60px 50px / 1fr; } }
+@media (prefers-reduced-motion: reduce) { *, *::after { animation: none !important; transition: none !important; } }

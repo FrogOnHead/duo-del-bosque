@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>TAJO</title>
+<meta name="claude:search" content="Videojuego de mazmorras en primera persona dibujado como un manga en blanco, negro y rojo. Exploras pisos en falso 3D con un farol que se gasta, cortas con el dedo lo que te lanzan los yokais, paras golpes a tiempo y decides si bajar más o retirarte con el botín. Roguelite de extracción, dungeon crawler, combate táctil tipo Fruit Ninja.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#14110f">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Klee+One:wght@600&display=swap">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body data-modo="portada">
+<main id="pagina">
+  <header id="estado">
+    <strong id="piso">Piso 1</strong>
+    <div class="barra" id="vida"><span>Vida</span><div><i></i><b></b></div></div>
+    <div class="barra" id="luz"><span>Luz</span><div><i></i><b></b></div></div>
+    <span id="mon">0 mon</span>
+  </header>
+  <section id="vineta"><canvas id="lienzo"></canvas><p id="rotulo" role="status"></p></section>
+  <footer id="mandos">
+    <div id="andar">
+      <canvas id="mapa" aria-label="Mapa del piso"></canvas>
+      <div id="cruceta">
+        <button data-m="l" aria-label="Girar a la izquierda"><svg viewBox="0 0 40 40"><path d="M30 33V20q0-8-8-8h-6V4L4 15l12 11v-7h5q2 0 2 3v11z"/></svg></button>
+        <button data-m="f" aria-label="Avanzar"><svg viewBox="0 0 40 40"><path d="M20 4 35 20h-9v16H14V20H5z"/></svg></button>
+        <button data-m="r" aria-label="Girar a la derecha"><svg viewBox="0 0 40 40"><path d="M10 33V20q0-8 8-8h6V4l12 11-12 11v-7h-5q-2 0-2 3v11z"/></svg></button>
+        <button id="bmochila">Mochila <small id="nbolsa"></small></button>
+        <button data-m="b" aria-label="Retroceder"><svg viewBox="0 0 40 40"><path d="M20 36 5 20h9V4h12v16h9z"/></svg></button>
+        <button id="bcuaderno">Cuaderno</button>
+      </div>
+    </div>
+    <div id="luchar">
+      <div id="cinto"></div>
+      <button id="iaido" aria-label="Iaido: tajos certeros"><i></i><span>Iaido</span></button>
+      <button id="huir">Huir<small>−12 % vida</small></button>
+    </div>
+  </footer>
+  <div id="portada">
+    <h1>TAJO</h1>
+    <p>Baja, corta, decide si vuelves.</p>
+    <button id="jugar">Bajar a la mazmorra</button>
+  </div>
+  <div id="hoja"></div>
+  <button id="mudo" aria-pressed="false">Sonido: sí</button>
+</main>
+<script src="datos.js"></script>
+<script src="arte.js"></script>
+<script src="sonido.js"></script>
+<script src="mazmorra.js"></script>
+<script src="combate.js"></script>
+<script src="juego.js"></script>
+</body>
+</html>
