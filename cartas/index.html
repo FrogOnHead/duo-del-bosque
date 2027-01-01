@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Zarpa y Trampa</title>
+<meta name="claude:search" content="Juego de cartas de duelo para dos personas, cada una en su móvil, o contra la máquina. Se invocan animales en tres sitios, se esconden trampas y faroles boca abajo y se encadenan cartas. Hay tres bandas: mapaches, zorros y sapos. Ilustraciones de papel recortado en un bosque de noche. Duelo de cartas coleccionables por turnos, con partidas cortas.">
+<meta name="description" content="Un duelo de cartas corto e intenso para dos, cada uno en su móvil."><meta name="robots" content="noindex">
+<meta property="og:title" content="Zarpa y Trampa"><meta property="og:description" content="Un duelo de cartas para dos, cada uno en su móvil."><meta property="og:image" content="https://frogonhead.github.io/duo-del-bosque/cartas/arte/portada.webp">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#2b1640"><link rel="icon" href="arte/icono.png"><link rel="apple-touch-icon" href="arte/icono.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grandstander:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="estilo.css?v=1"></head><body>
+<svg hidden><defs>
+<symbol id="i-vida" viewBox="0 0 24 24"><path d="M12 21C3 14 2 10 2 7.500A5 5 0 0 1 12 6a5 5 0 0 1 10 1.500C22 10 21 14 12 21Z"/></symbol>
+<symbol id="i-estrella" viewBox="0 0 24 24"><path d="M12 1l3.200 7.200 7.800.8-5.900 5.200 1.700 7.800L12 18l-6.800 4 1.700-7.800L1 9l7.800-.8Z"/></symbol>
+<symbol id="i-t" viewBox="0 0 24 24"><path d="M1 18C2 8 6 4 12 4s10 4 11 14h-4l-2-6-2 5-3-6-3 6-2-5-2 6Z"/><path d="M1 20h22v2H1Z"/></symbol>
+<symbol id="i-h" viewBox="0 0 24 24"><path d="M12 0c1 8 4 11 12 12-8 1-11 4-12 12-1-8-4-11-12-12C8 11 11 8 12 0Z"/></symbol>
+<symbol id="i-mazo" viewBox="0 0 24 24"><path d="M4 5h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"/><path d="M8 1h11a3 3 0 0 1 3 3v14h-3V4H8Z"/></symbol>
+<symbol id="i-son" viewBox="0 0 24 24"><path d="M2 8h5l7-6v20l-7-6H2Z"/><path class="on" d="M17 7q4 5 0 10M20 4q6 8 0 16" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/></symbol>
+</defs></svg>
+
+<main id="mesa" hidden>
+  <div class="suelo" id="su1"></div><div class="suelo" id="su0"></div>
+  <div id="medio"><span id="marca" role="status"></span></div>
+  <div id="sitios"></div><div id="cartas"></div><canvas id="fx" aria-hidden="true"></canvas>
+  <header class="barra" id="b1"><div class="vida"><svg><use href="#i-vida"/></svg><b id="v1"></b></div><div class="quien"><b id="n1"></b><small id="d1"></small></div><button id="menu">Menú</button></header>
+  <div id="info"><button id="ficha"></button><div id="modos"></div></div>
+  <footer class="barra" id="b0"><div class="vida"><svg><use href="#i-vida"/></svg><b id="v0"></b></div><button class="quien" id="pilas"><b id="n0"></b><small id="d0"></small></button><button id="fin">Terminar turno</button></footer>
+  <div id="cine" hidden></div>
+</main>
+
+<section id="portada"><div class="pie"><h1>Zarpa y Trampa</h1><p id="saludo">Un duelo de cartas para dos. Invoca, esconde, engaña.</p><div id="opc"></div></div></section>
+<section id="banda" hidden><header class="cab"><button class="atras">Volver</button><h2 id="bt"></h2></header><div id="bl"></div><div class="pie2"><div id="bo"></div><button id="bj" class="gordo"></button></div></section>
+<section id="reglas" hidden><header class="cab"><button class="atras">Volver</button><h2>Cómo se juega</h2></header><div id="rl"></div><div class="pie2 fila"><button id="ra">Anterior</button><span id="rn"></span><button id="rs" class="gordo">Siguiente</button></div></section>
+<section id="espera" hidden><div class="papel"><h2 id="et"></h2><p id="ex"></p><div id="eb"></div></div></section>
+<div id="velo" hidden><div class="papel" id="hoja" role="dialog" aria-modal="true"></div></div>
+
+<script src="../firebase-app-compat.js"></script><script src="../firebase-database-compat.js"></script>
+<script src="cartas.js?v=1"></script><script src="reglas.js?v=1"></script><script src="maquina.js?v=1"></script><script src="sonido.js?v=1"></script><script src="red.js?v=1"></script><script src="mesa.js?v=1"></script><script src="juego.js?v=1"></script>
+</body></html>
