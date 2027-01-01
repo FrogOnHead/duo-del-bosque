@@ -51,7 +51,7 @@ const TIENDA={tapon:{n:'Tienda de Tapón',ob:f=>f.fin3?['ga','zu','pl','un','an'
 const FRAGUA={};for(const j of[0,1,2,3]){FRAGUA['a'+j+4]={co:70,m:{fe:5,br:5}};FRAGUA['a'+j+5]={co:70,m:{fe:5,cz:5}};FRAGUA['a'+j+6]={co:140,m:{ag:6,fe:4,ma:1},si:'cap4'};FRAGUA['a'+j+7]={co:120,m:{ma:2,ag:4,cu:2},si:'rec'}}
 Object.assign(FRAGUA,{abr:{co:110,m:{cu:6,cz:3,ma:1},si:'cap4'},cop:{co:130,m:{ag:5,fe:6},si:'cap4'},man:{co:110,m:{cu:4,cz:5,ag:2},si:'cap4'},yep:{co:90,m:{fe:5,ag:3},si:'cap4'},cor:{co:90,m:{cz:4,ag:3},si:'cap4'},hop:{co:90,m:{fe:3,ag:4},si:'cap4'}});
 const leeEq=q=>Object.keys(SUMA).filter(k=>q[k]).map(k=>`+${q[k]} ${SUMA[k]}`).join(', '),venta_=id=>Math.floor((EQ[id]?.pr||0)*.4);
-const su=(h,k)=>(h.e||[]).reduce((a,id)=>a+(EQ[id]?.[k]||0),0),AT=h=>h.at+su(h,'at'),DF=h=>h.df+su(h,'df'),MH=h=>h.mh+su(h,'mh'),MP=h=>h.mp+su(h,'mp'),vaCon=(h,id,s)=>EQ[id]&&EQ[id].s==s&&(s||EQ[id].j==h.j);
+const su=(h,k)=>(h.e||[]).reduce((a,id)=>a+(EQ[id]?.[k]||0),0),tot=(h,k)=>h[k]+su(h,k)+sumaP(h,k)+sumaR(h,k),AT=h=>tot(h,'at'),DF=h=>tot(h,'df'),MH=h=>tot(h,'mh'),MP=h=>tot(h,'mp'),vaCon=(h,id,s)=>EQ[id]&&EQ[id].s==s&&(s||EQ[id].j==h.j);
 const tiene=(h,ef)=>(h.e||[]).some(id=>EQ[id]?.ef==ef),sinArma=A=>A.h.filter(h=>!h.e[0]&&!A.eq.some(id=>vaCon(h,id,0)));
-const falta=l=>5+6*l+l*l,TOPE=20;// experiencia por nivel
+const falta=l=>5+6*l+l*l,TOPE=25;// experiencia por nivel
 
