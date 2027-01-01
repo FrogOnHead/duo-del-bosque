@@ -23,7 +23,8 @@ const ATQ={
  ensayo:{n:'Ensayo',f:'tiro',ty:'nqm',d:0,a:'mk',p:'paja'}};
 let WIN=.24,PERF=.1;const facil=v=>{[WIN,PERF]=v?[.36,.16]:[.24,.1]},CASA=[[112,-12],[56,42]],PUESTOS=[[],[[292,14]],[[246,-12],[326,40]],[[232,-14],[290,42],[350,-6]]];
 let G=[[],[]],ix=0,im_=0,zas=0,trk=[],prj=[],hop=[null,null],sil=-1;
-const vivos=B=>B.e.map((e,i)=>i).filter(i=>B.e[i].hp>0),pone=(B,i)=>PUESTOS[B.e.length][i];
+const vivos=B=>B.e.map((e,i)=>i).filter(i=>B.e[i].hp>0),/* quien es más grande que el de delante pasa atrás, a la izquierda: así no tapa a los pequeños */
+ atras_=B=>{let a=0;B.e.forEach((e,i)=>{if(i<2&&ENE[e.t].r>ENE[B.e[a].t].r+1)a=i});return a},pone=(B,i)=>{const a=atras_(B);return PUESTOS[B.e.length][i==a?0:i==0?a:i]};
 function empieza(id,fs,x,quien=0){const E=ZONAS[S_.A.z].en.find(e=>e.id==id);if(!E||S_.A.dead.includes(id))return;const B={id,x:Math.round(x)||E.x,e:E.g.map(t=>({t,hp:vidaE(t,S_.A.z),mh:vidaE(t,S_.A.z),at:danoE(t,S_.A.z),x:0,st:{},es:ENE[t].ra=='escudo'?3:0})),jf:E.g.some(t=>ENE[t].jf)?1:0,q:[],en:0,r:1,gd:[0,0],sh:0,lh:[-1,-1],hu:0,fs:fs?1:0,hs:[{},{}],cd:[{},{}],fi:[0,0]};if(!fs)return next(S_,{ph:'cmd',B});/* el salto encima se ve: es una acción más */next(S_,{ph:'do',B,ac:[quien,'fs',0,0],p:[[.5,0,10,-1,2,1]],end:1.35})}
 // Órdenes de los dos -> cola de acciones
 function ordena(c){const s=clon(S_),B=s.B;B.q=c[0]?.[0]=='duo'?[[0,'duo',c[0][1],c[0][2]]]:[0,1].filter(i=>c[i]).map(i=>[i,...c[i]]).sort((a,b)=>(b[1]=='def')-(a[1]=='def'));B.en=0;sigue(s)}
