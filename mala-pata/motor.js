@@ -134,7 +134,7 @@ function nueva(jug, quien = azar() < .5 ? 0 : 1) {
 /* ---------- Motor ---------- */
 function act(S0, j, a) {
   const S = S0 && jugada(S0, j, a); if (!S) return null;
-  for (const [i, p] of S.p.entries()) { const m = p.ms; if (m.ok || S.f == 'fin') continue; if (m.k == 'rico') m.n = p.o; if (m.k == 'moda') m.n = p.e.slice(1).filter(Boolean).length; if (m.n >= MISIONES[m.k].t) { m.ok = 1; p.nf++; p.o += 5; S.ev.push({ e: 'mision', j: i, k: m.k }); } }
+  for (const [i, p] of S.p.entries()) { const m = p.ms; if (m.ok || S.f == 'fin') continue; if (m.k == 'rico') m.n = p.o; if (m.k == 'moda') m.n = p.e.slice(1).filter(Boolean).length; if (m.n >= MISIONES[m.k].t) { m.ok = 1; p.nf++; p.o += 5; const t = S.ev.findIndex(e => e.e == 'turno'); S.ev.splice(t < 0 ? S.ev.length : t, 0, { e: 'mision', j: i, k: m.k }); } }
   return S;
 }
 function jugada(S0, j, a) {
@@ -147,11 +147,11 @@ function jugada(S0, j, a) {
   const robaTruco = (q, n = 1) => { for (let i = 0; i < n; i++) { if (q.m.length >= MANO) { oro(q, 2); continue; } const id = porPeso(TRUCOS); q.m.push(id); di('roba', { j: num(q), id }); } };
   const atras = (q, n) => { const ru = [q.c]; while (n-- > 0) { const c = C[q.c]; if (!c.pv.length) break; q.c = c.pv.length > 1 ? c.pv[(q.at >> c.b) & 1] : c.pv[0]; ru.push(q.c); } if (ru.length > 1) di('mueve', { j: num(q), ru, a: 1 }); };
   const tope = q => vidaMax(q) < q.vi && (q.vi = vidaMax(q));
-  const pasa = () => {
-    const q = S.p[S.t]; if (S.la.includes(q.c)) { di('lava', { j: S.t }); vida(q, -2); if (!q.vi) ko(q); } S.la = calienta();
+  const pasa = dormido => {
+    const q = S.p[S.t]; if (!dormido && S.la.includes(q.c)) { di('lava', { j: S.t }); vida(q, -2); if (!q.vi) ko(q); } S.la = calienta();
     for (const k of ['mal', 'ben', 'mud']) if (q.es[k] && !--q.es[k]) delete q.es[k];
     S.b = S.c = S.mi = null; S.q = 0; S.ju = 0; S.x = {}; S.t = 1 - S.t; S.r += .5; const n = S.p[S.t]; di('turno', { j: S.t });
-    if (n.es.sue) { delete n.es.sue; di('duerme', { j: S.t }); return pasa(); }
+    if (n.es.sue) { delete n.es.sue; di('duerme', { j: S.t }); return pasa(true); }
     S.f = 'tirar'; S.esp = S.t;
   };
   /* devuelve true si se salva */
@@ -169,10 +169,12 @@ function jugada(S0, j, a) {
   };
   const mini = por => { S.um = uno(MINIS.filter(k => k != S.um)); S.mi = { k: S.um, n: S.v, por, pt: [null, null] }; S.f = 'mini'; S.esp = 2; di('mini', { k: S.mi.k, por }); };
   const tienda = q => { const zona = Math.min(C[q.c].b, 3), A = []; S.f = 'tienda'; S.esp = S.t; for (let i = 0; i < 30 && A.length < 3; i++) { const id = equipoDe(zona, q); if (id && !A.includes(id)) A.push(id); } S.c = { k: 'ti', of: [...A.map(i => ['eq', i, EQUIPO[i].pr]), ['tr', porPeso({ ...TRUCOS, vendas: { w: 0 } }), 3], ['vi', 'vendas', 2]] }; };
+  /* ¿hay un petardo del otro en la casilla? */
+  const pisa = q => { const j = num(q), t = tiene(q, 'sigilo') ? -1 : S.tr.findIndex(t => t[0] == q.c && t[1] != j); if (t < 0) return false; S.tr.splice(t, 1); di('bum', { j }); vida(q, -2); if (!q.vi) ko(q); pasa(); return true; };
   const cae = q => {
     const c = C[q.c], zona = Math.min(c.b, 3);
     if (c.t == 'G') return q.g <= c.b ? pelea(null, c.b) : pasa();
-    if (c.t == 'I' || c.t == 'L') { const a = c.t == 'L' ? c.li : c.nx[0], ru = [q.c, a]; if (c.t == 'L') q.at &= ~(1 << c.b); q.c = a; di('mueve', { j: num(q), ru, [c.t == 'L' ? 'li' : 'res']: 1 }); return cae(q); }
+    if (c.t == 'I' || c.t == 'L') { const a = c.t == 'L' ? c.li : c.nx[0], ru = [q.c, a]; if (a > q.c && c.t == 'L') q.at &= ~(1 << c.b); q.c = a; di('mueve', { j: num(q), ru, [c.t == 'L' ? 'li' : 'res']: 1 }); return pisa(q) || cae(q); }
     if (q.c == S.p[1 - num(q)].c) return mini('duelo');
     if (c.t == 'M') return pelea(uno(Object.keys(BICHOS).filter(i => BICHOS[i].b == zona)));
     if (c.t == 'F') return mini('feria');
@@ -185,18 +187,17 @@ function jugada(S0, j, a) {
     di('carta', { j: num(q) });
   };
   const anda = () => {
-    const ru = [p.c]; let bum = 0; const suelta = () => { if (ru.length > 1) di('mueve', { j, ru }); };
+    const ru = [p.c]; const suelta = () => { if (ru.length > 1) di('mueve', { j, ru }); };
     while (S.q > 0) {
       const nx = C[p.c].nx; if (!nx.length) break;
       if (nx.length > 1 && S.x.ru == null) { suelta(); S.f = 'ruta'; S.esp = j; return; }
       const z = nx.length > 1 ? S.x.ru : 0; if (nx.length > 1) { const b = C[p.c].b; if (z) cuenta(p, 'atajo'); p.at = p.at & ~(1 << b) | z << b; delete S.x.ru; }
       p.c = nx[z]; ru.push(p.c); S.q--;
-      const t = S.tr.findIndex(t => t[0] == p.c && t[1] != j && !tiene(p, 'sigilo')); if (t >= 0) { S.tr.splice(t, 1); bum = 1; break; }
+      if (!tiene(p, 'sigilo') && S.tr.some(t => t[0] == p.c && t[1] != j)) break;
       if (C[p.c].t == 'G' && p.g <= C[p.c].b) break;
     }
     S.q = 0; suelta();
-    if (bum) { di('bum', { j }); vida(p, -2); if (!p.vi) ko(p); return pasa(); }
-    cae(p);
+    pisa(p) || cae(p);
   };
   const ponte = (q, id) => { const s = EQUIPO[id].s, v = q.e[s]; if (v && v != 'w0') oro(q, Math.max(1, Math.floor(EQUIPO[v].pr / 3))); const m = vidaMax(q); q.e[s] = id; if (vidaMax(q) > m) vida(q, vidaMax(q) - m); tope(q); di('ponte', { j: num(q), id }); };
   const puteo = (de, a, id) => { // de lanza, a recibe
@@ -220,7 +221,7 @@ function jugada(S0, j, a) {
       p.m.splice(x, 1); S.ju++; if (T.m == 'p') cuenta(p, 'puteo'); di('truco', { j, id });
       if (T.m == 'p') {
         const e = r.m.indexOf('espejo');
-        if (e >= 0) { r.m.splice(e, 1); di('espejo', { j: 1 - j }); puteo(r, p, id); if (id == 'sueno' && p.es.sue) { delete p.es.sue; di('duerme', { j }); pasa(); } } else puteo(p, r, id);
+        if (e >= 0) { r.m.splice(e, 1); di('espejo', { j: 1 - j }); puteo(r, p, id); if (id == 'sueno' && p.es.sue) { delete p.es.sue; di('duerme', { j }); pasa(true); } } else puteo(p, r, id);
       }
       if (id == 'petardo') S.tr.push([p.c, j]); if (id == 'vendas') vida(p, 4); if (id == 'caballo') S.x.d2 = 1; if (id == 'trebol') p.es.ben = 3; if (id == 'paga') oro(p, 4); if (id == 'dado') S.x.fi = Math.floor(y);
       return S;
@@ -234,7 +235,7 @@ function jugada(S0, j, a) {
     }
     if (k == 'descansa') { di('hoguera', { j }); vida(p, 3 + (tiene(p, 'calor') ? 2 : 0) + (C[p.c].b ? 0 : 2)); pasa(); return S; }
   }
-  if (S.f == 'ajuste' && (k == 'mas' || k == 'anda')) { if (k == 'mas') { oro(p, -PASO); S.q++; } anda(); return S; }
+  if (S.f == 'ajuste' && (k == 'mas' || k == 'anda')) { if (k == 'mas') { oro(p, -PASO); S.q++; di('mas', { j, n: S.q }); } anda(); return S; }
   if (S.f == 'ruta' && k == 'ruta' && (x == 0 || x == 1)) { S.x.ru = x; anda(); return S; }
   if (S.f == 'carta') {
     const c = S.c;

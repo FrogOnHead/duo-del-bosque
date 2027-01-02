@@ -4,7 +4,8 @@
 const { MISIONES, PASO, destinos, BIOMAS, BICHOS, EQUIPO, EFECTOS, TRUCOS, SUCESOS, OFICIOS, C, fuerza, vidaMax } = MOTOR, { px, py, cam } = MAPA;
 const PR = new URLSearchParams(location.search).has('rapido') ? .04 : 1, esp = ms => new Promise(r => setTimeout(r, ms * PR)), clon = o => JSON.parse(JSON.stringify(o));
 let S = null, V = null, modo = '', yo = 0, ocupado = false, cola = [], tapada = true, pj = [], fx = [null, null], flotan = [], pose = [null, null], miniHecho = 0, generacion = 0, rivalOn = false, rivalVisto = false, sonido = true, avT = 0;
-const TINTA = ['#e4513f', '#2f86c9'], FX = EFECTOS_V; let pulso = null, manoDe = -1;
+const TINTA = ['#e4513f', '#2f86c9'], FX = EFECTOS_V; let pulso = null, manoDe = -1, tab = {}, conocidas = new Set(), geiser = null;
+const VER = 5; // si cambia algo que viaja entre móviles, subir: así se avisa a quien tenga la versión vieja
 const despierta = () => { if (sonido) wake(); }, chis = (j, n, o) => { const [X, Y] = MAPA.enPantalla(pj[j].x, pj[j].y - (o?.alto ?? 30)); if ($('pelea').hidden && $('carta').hidden) FX.chispas(X, Y, n, o); }, tiembla = k => { if (!calm) cam.sac = Math.max(cam.sac || 0, k); };
 
 /* ---------- Trocitos ---------- */
@@ -39,22 +40,23 @@ const puedo = () => !ocupado && S && S.f != 'fin' && S.esp >= 0 && S.esp < 2 && 
 /* ---------- Animar lo que ha pasado ---------- */
 async function encola(N) {
   cola.push(N); if (ocupado) return; ocupado = true; const gen = generacion; panel();
-  while (cola.length) { const s = cola.shift(); for (const e of s.ev) { if (gen != generacion) return; try { await anima(e, s); } catch (x) { console.error(x); } } if (gen != generacion) return; V = clon(s); coloca(); cabecera(); }
+  while (cola.length) { const s = cola.shift(); for (const e of s.ev) { if (gen != generacion) return; try { await anima(e, s); } catch (x) { console.error(x); } } if (gen != generacion) return; { const a = V, j = miSitio(); if (a.la.join() != s.la.join()) { tab.lv = a.la; tab.lt = performance.now(); if (C[s.p[s.t].c].b == 2) tone(95, .5, 'sawtooth', .035, 45); } V = clon(s); coloca(); cabecera(); const m = a.p[j]?.ms, n = s.p[j]?.ms; if (m && n && n.n > m.n && !n.ok && !(modo == 'local' && tapada)) { FX.bota($('mis'), 1.13, 380); tone(660, .09, 'triangle', .07); tone(990, .14, 'triangle', .07, 0, .08); FX.chispas(...FX.centro($('mis')), 9, { f: 2, c: ['#e7669b', '#ffce3d'], v: 170 }); } } }
   ocupado = false; turno();
 }
+const miSitio = () => modo == 'red' ? yo : modo == 'bot' ? 0 : V.t;
 const coloca = () => V.p.forEach((p, i) => { const c = C[p.c], jun = V.p[0].c == V.p[1].c; pj[i] = { ...pj[i], x: px(c) + (jun ? i ? 13 : -13 : 0), y: py(c) + (jun ? i ? 3 : -3 : 0), z: 0 }; });
 const foco = j => MAPA.mira(pj[j].x, pj[j].y - 45);
 const flota = (j, t, c) => flotan.push({ x: pj[j].x, y: pj[j].y - 75, t, c, n: performance.now(), d: flotan.filter(f => performance.now() - f.n < 500).length * 22 });
 /* resbalar por el hielo o columpiarse en una liana */
 async function desliza(j, [de, a], li) {
   const p = pj[j], x = p.x, y = p.y, X = px(C[a]), Y = py(C[a]), t0 = performance.now(), D_ = (li ? 850 : 480) * PR + 1; aviso(li ? a > de ? '¡Liana! Atajo por el aire' : '¡Liana traicionera! Vuelves atrás' : '¡Hielo! Resbalas una casilla'); tone(li ? 300 : 900, .4, 'sine', .08, li ? 800 : 380); pose[j] = li ? 'salto' : 'susto'; p.f = X < x ? -1 : 1; MAPA.mira(X, Y - 45);
-  await new Promise(ok => { const f = () => { const t = Math.min(1, (performance.now() - t0) / D_), e = t * t * (3 - 2 * t); p.x = x + (X - x) * e; p.y = y + (Y - y) * e; p.z = li ? Math.sin(t * Math.PI) * 60 : 0; if (!li && Math.random() < .5) chis(j, 1, { c: ['#ffffff', '#cfeaf7'], v: 90, g: 100, t: .4, alto: 2 }); t < 1 ? requestAnimationFrame(f) : ok(); }; f(); setTimeout(ok, D_ + 400); });
-  p.x = X; p.y = Y; p.z = 0; p.sq = performance.now(); pose[j] = null; V.p[j].c = a; pulso = { c: a, t: performance.now() }; sfx.paso(); await esp(250);
+  await new Promise(ok => { const f = () => { const t = Math.min(1, (performance.now() - t0) / D_), e = t * t * (3 - 2 * t); p.x = x + (X - x) * e; p.y = y + (Y - y) * e; p.z = li ? Math.sin(t * Math.PI) * 60 : 0; if (!calm) p.ro = li ? Math.sin(t * Math.PI * 2) * -.5 : Math.sin(t * 15) * .28 * (1 - t * .6); p.li = li && t < 1 ? 1 : 0; if (Math.random() < .6) chis(j, 1, li ? { c: ['#7fbf4a', '#4f9a3b', '#a9d17c'], v: 80, g: 190, t: .9, f: 1, r: 4, alto: 45 } : { c: ['#ffffff', '#cfeaf7'], v: 110, g: 100, t: .5, alto: 2 }); t < 1 ? requestAnimationFrame(f) : ok(); }; f(); setTimeout(ok, D_ + 400); });
+  p.x = X; p.y = Y; p.z = p.ro = p.li = 0; p.sq = performance.now(); pose[j] = null; tiembla(li ? 10 : 6); FX.vibra(li ? 30 : 15); chis(j, 12, { c: li ? ['#7fbf4a', '#fff6e2'] : ['#ffffff', '#cfeaf7'], v: 150, alto: 0 }); V.p[j].c = a; pulso = { c: a, t: performance.now() }; sfx.paso(); await esp(250);
 }
 async function camina(j, ru, atras) {
   const p = pj[j]; if (atras) pose[j] = 'dolor';
   for (let i = 1; i < ru.length; i++) { const a = { x: p.x, y: p.y }, c = C[ru[i]], X = px(c), Y = py(c), t0 = performance.now(), D_ = (atras ? 210 : 330) * PR + 1; if (!atras) p.f = X < a.x - 4 ? -1 : 1; MAPA.mira(X, Y - 45);
-    await new Promise(ok => { const f = () => { const t = Math.min(1, (performance.now() - t0) / D_); p.x = a.x + (X - a.x) * t; p.y = a.y + (Y - a.y) * t; p.z = Math.sin(t * Math.PI) * 26; t < 1 ? requestAnimationFrame(f) : ok(); }; f(); setTimeout(ok, D_ + 400); }); p.z = 0; p.x = X; p.y = Y; p.sq = performance.now(); p.q = atras ? 0 : ru.length - 1 - i; if (!atras && c.b != C[ru[i - 1]].b && c.b) { aviso(`${BIOMAS[c.b].n}. ${MAPA.REGLA[c.b]}`, 4200); sfx.perf(); } tone(atras ? 260 - i * 25 : 200 + i * 38, .07, 'sine', .07, 90); FX.vibra(6); chis(j, 5, { c: ['#fff6e2cc', '#d8c9a8'], v: 70, g: 60, t: .4, r: 4, alto: 0 }); V.p[j].c = ru[i]; }
+    await new Promise(ok => { const f = () => { const t = Math.min(1, (performance.now() - t0) / D_); p.x = a.x + (X - a.x) * t; p.y = a.y + (Y - a.y) * t; p.z = Math.sin(t * Math.PI) * 26; t < 1 ? requestAnimationFrame(f) : ok(); }; f(); setTimeout(ok, D_ + 400); }); p.z = 0; p.x = X; p.y = Y; p.sq = performance.now(); p.q = atras ? 0 : ru.length - 1 - i; if (!atras && c.b != C[ru[i - 1]].b && c.b) await entraZona(j, c.b); tone(atras ? 260 - i * 25 : 200 + i * 38, .07, 'sine', .07, 90); FX.vibra(6); chis(j, 5, { c: ['#fff6e2cc', '#d8c9a8'], v: 70, g: 60, t: .4, r: 4, alto: 0 }); V.p[j].c = ru[i]; }
   pose[j] = null; p.q = 0; if (!atras) { pulso = { c: ru.at(-1), t: performance.now() }; tiembla(5); }
 }
 async function anima(e, s) {
@@ -62,11 +64,12 @@ async function anima(e, s) {
   switch (e.e) {
     case 'turno': cierraCapas(); V.t = e.j; tapada = true; coloca(); cabecera(); foco(e.j); await franja(e.j, modo == 'local' || !soyYo(e.j) ? `Turno de ${n}` : '¡Te toca!'); break;
     case 'dado': { const z = $('dados'), D_ = e.ds.map(() => dadoD()); z.replaceChildren(...D_); z.hidden = false; foco(e.j); await rueda(D_, e.ds); const t = e.zar ? `Las zarzas frenan: ${e.n}` : e.mas || e.ds.length > 1 ? `Avanza ${e.n}` : ''; if (t) z.append(el('b', {}, t)); await esp(600); z.hidden = true; break; }
-    case 'lava': tiembla(18); sfx.boom(); aviso(`¡Quema! ${n} acaba el turno sobre la lava`, 2600); foco(e.j); chis(e.j, 26, { c: ['#ff5a1f', '#ffd05a', '#ff8a3a'], v: 330, g: 300 }); await esp(450); break;
+    case 'mas': flota(e.j, `¡${e.n}!`, '#c98a10'); pose[e.j] = 'arriba'; for (let i = 0; i < 3; i++) tone(523 * 1.26 ** i, .1, 'triangle', .08, 0, i * .07); chis(e.j, 14, { f: 2, c: ['#ffce3d', '#fff6e2'] }); FX.vibra(20); await esp(420); pose[e.j] = null; break;
+    case 'lava': geiser = { x: pj[e.j].x, y: pj[e.j].y, t: performance.now() }; FX.vibra([40, 30, 60]); tiembla(26); sfx.boom(); aviso(`¡Quema! ${n} acaba el turno sobre la lava`, 2600); foco(e.j); chis(e.j, 26, { c: ['#ff5a1f', '#ffd05a', '#ff8a3a'], v: 330, g: 300 }); await esp(450); break;
     case 'mision': { const M_ = MISIONES[e.k]; p.nf++; p.o += 5; p.ms.ok = 1; cabecera(); sfx.save(); FX.confeti(80); await ensena(carta('#c23a6b', `Misión secreta de ${n}`, '¡Cumplida!', `${M_.d}. Gana 1 de fuerza y 5 monedas.`, pintaIcono('ma')), '¡Sorpresa!', 2300); break; }
     case 'mueve': if (e.li || e.res) await desliza(e.j, e.ru, e.li); else await camina(e.j, e.ru, e.a); await esp(180); break;
     case 'vida': p.vi += e.d; cabecera(); toque(e.j, e.d); if (e.d < 0) { tiembla(14); FX.vibra(40); } else chis(e.j, 12, { c: ['#8fe06f', '#fff6e2', '#3da36a'], g: -120, v: 120 }); flota(e.j, (e.d > 0 ? '+' : '−') + Math.abs(e.d) + ' vida', e.d > 0 ? '#3da36a' : '#e4513f'); pose[e.j] = e.d < 0 ? 'dolor' : 'feliz'; e.d > 0 ? sfx.heal() : sfx.hurt(); golpeVisto(e); await esp(e.d < 0 ? 620 : 450); pose[e.j] = null; break;
-    case 'oro': p.o += e.d; cabecera(); toque(e.j, e.d); if (e.d > 0) chis(e.j, Math.min(16, 4 + e.d * 2), { c: ['#ffce3d', '#d8940f', '#ffe58a'], v: 260, a: 1.6 }); flota(e.j, (e.d > 0 ? '+' : '−') + Math.abs(e.d) + (Math.abs(e.d) == 1 ? ' moneda' : ' monedas'), '#c98a10'); sfx.mon(); await esp(330); break;
+    case 'oro': p.o += e.d; cabecera(); toque(e.j, e.d); if ($('carta').hidden && $('pelea').hidden) { const A = MAPA.enPantalla(pj[e.j].x, pj[e.j].y - 35), B = FX.centro($('j' + e.j)); FX.vuela(...(e.d > 0 ? [A, B] : [B, A]), Math.min(8, Math.abs(e.d)), { fin: () => e.d > 0 && FX.bota($('j' + e.j), 1.05, 200) }); } flota(e.j, (e.d > 0 ? '+' : '−') + Math.abs(e.d) + (Math.abs(e.d) == 1 ? ' moneda' : ' monedas'), '#c98a10'); sfx.mon(); await esp(330); break;
     case 'roba': { if (V.c?.k != 'ti' && !(V.c?.k == 'tr' && V.c.id == e.id)) { ver('carta', 0); await saca('tr', soyYo(e.j) && modo != 'local' ? cartaT(e.id) : null, 1); } V.c = null; const c = soyYo(e.j) && modo != 'local'; if (c) aviso(`Nuevo truco: ${TRUCOS[e.id].n}`); else flota(e.j, '+1 truco', '#8a5cc2'); p.m.push(e.id); cabecera(); mano(); await esp(450); break; }
     case 'truco': { const i = p.m.indexOf(e.id); if (i >= 0) p.m.splice(i, 1); cabecera(); mano(); sfx.fuerte(); await ensena(cartaT(e.id), `${n} juega`, 1500); break; }
     case 'espejo': sfx.perf(); await ensena(cartaT('espejo'), `¡${n} se lo devuelve!`, 1900); break;
@@ -99,7 +102,7 @@ async function anima(e, s) {
 }
 
 /* ---------- Cabecera ---------- */
-function mision() { const b = $('mis'), j = modo == 'red' ? yo : modo == 'bot' ? 0 : manoDe, p = V?.p[j]; if (!p?.ms) return b.hidden = true; const M_ = MISIONES[p.ms.k]; b.hidden = false; b.replaceChildren(el('b', {}, 'Misión secreta'), modo == 'local' && tapada ? 'Toca para verla' : p.ms.ok ? '¡Cumplida!' : `${M_.d} (${Math.min(M_.t, p.ms.n)}/${M_.t})`); }
+function mision() { const b = $('mis'), j = modo == 'red' ? yo : modo == 'bot' ? 0 : manoDe, p = V?.p[j]; if (!p?.ms) return b.hidden = true; const M_ = MISIONES[p.ms.k]; b.hidden = false; const ve = !(modo == 'local' && tapada); b.className = ve && p.ms.ok ? 'ok' : ''; b.style.setProperty('--p', ve ? Math.min(1, p.ms.n / M_.t) : 0); b.replaceChildren(el('b', {}, 'Misión secreta'), modo == 'local' && tapada ? 'Toca para verla' : p.ms.ok ? '¡Cumplida!' : `${M_.d} (${Math.min(M_.t, p.ms.n)}/${M_.t})`); }
 function cabecera() {
   if (!V) return; mision(); V.p.forEach((p, j) => { const b = $('j' + j), cara = el('canvas', { width: 110, height: 110 }); const h = heroe(p).fr[0]; cara.getContext('2d').drawImage(h, h.width / 2 - 150, 95, 300, 300, 0, 0, 110, 110);
     const es = [p.es.mal && 'Maldito', p.es.sue && 'Dormido', p.es.zar && 'Zarzas', p.es.mud && 'Sin trucos', p.es.ben && 'Inspirado'].filter(Boolean);
@@ -108,7 +111,7 @@ function cabecera() {
 const toque = (j, d) => { const b = $('j' + j); FX.bota(b, 1.06, 260); b.classList.remove('mas', 'menos'); void b.offsetWidth; b.classList.add(d > 0 ? 'mas' : 'menos'); };
 const ficha = j => { const p = V.p[j], ES = { mal: `−2 de fuerza, ${p.es.mal} turnos`, ben: `+2 de fuerza, ${p.es.ben} turnos`, sue: 'Perderá su próximo turno', mud: 'No puede jugar trucos antes de tirar en su próximo turno', zar: 'Se moverá 2 como mucho' };
   hoja(el('h2', {}, p.n), el('p', {}, `${OFICIOS[p.j].n}: ${OFICIOS[p.j].d} Le ${MOTOR.PARA_NIVEL - p.xp == 1 ? 'falta 1 estrella' : `faltan ${MOTOR.PARA_NIVEL - p.xp} estrellas`} para subir de nivel (1 por monstruo, 2 por guardián).`), ...Object.keys(p.es).map(k => el('p', { className: 'est' }, ES[k])), el('div', { className: 'lista' }, ...p.e.map((id, i) => id ? el('div', {}, icono(idEq(p, id)), el('span', {}, el('b', {}, nomEq(p, id)), el('br'), queHace(id))) : el('div', { className: 'vacio' }, ['Arma', 'Cuerpo', 'Cabeza', 'Amuleto'][i] + ': vacío'))), bot('Cerrar', cierraHoja, 'hot')); };
-let hojaAb = false; const hoja = (...h) => { hojaAb = true; $('aviso').className = ''; $('carta').replaceChildren(el('div', { className: 'hoja' }, ...h)); ver('carta', 1); }, cierraHoja = () => { hojaAb = false; cierraCarta(); if (!ocupado) turno(); };
+let hojaAb = false; const hoja = (...h) => { hojaAb = true; $('aviso').className = ''; $('carta').replaceChildren(el('div', { className: 'hoja' }, ...h)); ver('carta', 1); }, cierraHoja = () => { hojaAb = false; cierraCarta(); if (!S && modo == 'red') return sala(); if (!ocupado) turno(); };
 
 /* ---------- Cartas ---------- */
 const TIPO = { p: 'Para fastidiar', a: 'Para ayudarte', c: 'En tu pelea', r: 'En la pelea del rival', x: 'Salta solo' };
@@ -183,11 +186,11 @@ function turno() {
   if (S.c || S.b) $('aviso').className = '';
   const va = (...a) => () => manda(j, a), ya = modo == 'local' ? `${p.n}: ` : '';
   if (S.f == 'tirar') {
-    const c = C[p.c], g = c.t == 'G' && p.g <= c.b, x = S.x; q.textContent = ya + (x.fi ? `Dado trucado: sacarás un ${x.fi}` : x.d2 ? 'Al galope: dos dados' : S.ju ? 'Ahora, a tirar' : g ? 'El guardián te corta el paso' : 'Juega un truco si quieres, y tira');
+    const c = C[p.c], g = c.t == 'G' && p.g <= c.b, x = S.x, quema = S.la.includes(p.c); q.textContent = ya + (x.fi ? `Dado trucado: sacarás un ${x.fi}` : x.d2 ? 'Al galope: dos dados' : S.ju ? 'Ahora, a tirar' : quema ? '¡Estás sobre lava! Si te quedas, quema' : g ? 'El guardián te corta el paso' : 'Juega un truco si quieres, y tira');
     panel(bot(g ? 'Volver a pelear' : 'Tirar el dado', va('tira'), 'hot gra'), bot(`Descansar: +${3 + (MOTOR.tiene(p, 'calor') ? 2 : 0) + (C[p.c].b ? 0 : 2)} de vida`, va('descansa')));
   }
-  if (S.f == 'ajuste') { const dst = q => { const L = [...new Set(destinos(p, q).map(nomC))]; return 'Caes en: ' + L.join(' o ').toLowerCase(); }; q.textContent = `${ya}¿Dónde quieres caer?`;
-    panel(bot(el('span', {}, `Avanzar ${S.q}`, el('small', {}, dst(S.q))), va('anda'), 'hot'), bot(el('span', {}, `Avanzar ${S.q + 1}, pagando ${PASO}`, el('small', {}, dst(S.q + 1))), va('mas'))); const L = destinos(p, S.q + 1); MAPA.mira(px(C[L[0]]), (py(C[L[0]]) + py(C[p.c])) / 2 - 20); }
+  if (S.f == 'ajuste') { const dst = q => { const L = [...new Set(destinos(p, q).map(nomC))]; return 'Caes en: ' + L.join(' o ').toLowerCase(); }; q.textContent = `${ya}¿Dónde quieres caer? Toca la casilla o elige`;
+    panel(bot(el('span', {}, `Avanzar ${S.q}`, el('small', {}, dst(S.q))), va('anda'), 'hot'), bot(el('span', {}, `Avanzar ${S.q + 1}, pagando ${PASO}`, el('small', {}, dst(S.q + 1))), va('mas'))); const L = destinos(p, S.q + 1); MAPA.mira((px(C[L[0]]) + px(C[p.c])) / 2, (py(C[L[0]]) + py(C[p.c])) / 2 - 20); }
   if (S.f == 'ruta') { q.textContent = `${ya}El camino se divide. Te ${S.q == 1 ? 'queda 1 paso' : `quedan ${S.q} pasos`}`; const c = C[p.c].nx, tras = i => 'Caes en: ' + nomC(destinos(p, S.q - 1, c[i], 0)[0]).toLowerCase(); panel(bot(el('span', {}, 'Rodeo', el('small', {}, tras(0))), va('ruta', 0), 'hot'), bot(el('span', {}, 'Atajo', el('small', {}, tras(1))), va('ruta', 1))); MAPA.mira((px(C[c[0]]) + px(C[c[1]])) / 2, py(C[c[0]]) - 20); }
   if (S.f == 'carta') { muestraCarta(true); const c = S.c; q.textContent = ya + { eq: '¡Tesoro!', tr: 'Un truco para tu mano', su: 'Suceso' }[c.k];
     if (c.k == 'eq') { const a = p.e[EQUIPO[c.id].s]; if (a && a != 'w0') $('carta').append(el('p', { className: 'nota' }, `Sustituye a ${nomEq(p, a)}: ${queHace(a)}`)); panel(bot(a && a != 'w0' ? 'Cambiar' : 'Equipar', va('pon'), 'hot gra'), bot(`Vender por ${Math.max(2, Math.floor(EQUIPO[c.id].pr / 2))}`, va('vende'))); } else panel(bot(c.k == 'tr' ? (p.m.length >= MOTOR.MANO ? 'Mano llena: +2 monedas' : 'Guardar') : 'Vale', va('vale'), 'hot gra')); }
@@ -236,6 +239,10 @@ function final() {
 }
 
 /* franja que cruza la pantalla al cambiar de turno */
+async function entraZona(j, b) {
+  const nueva = !conocidas.has(b); conocidas.add(b); if (!nueva) return aviso(`${V.p[j].n} llega a ${BIOMAS[b].n}`, 1800);
+  const f = $('zona'); $('aviso').className = ''; f.style.setProperty('--s', MAPA.SUELO[b][2]); f.style.setProperty('--t', b == 3 ? '#2a1f38' : '#fff6e2'); f.replaceChildren(el('h2', {}, BIOMAS[b].n), el('p', {}, MAPA.REGLA[b])); f.className = ''; void f.offsetWidth; f.className = 'si'; sfx.perf(); FX.vibra(25); await esp(2300); f.className = '';
+}
 async function franja(j, t) { const f = $('franja'); $('aviso').className = ''; f.style.setProperty('--c', TINTA[j]); f.replaceChildren(copia(heroe(V.p[j]).fr[0]), el('b', {}, t)); f.className = ''; void f.offsetWidth; f.className = 'si'; tone(523, .1, 'triangle', .08); tone(784, .16, 'triangle', .08, 0, .09); if (soyYo(j) && modo != 'local') FX.vibra(25); await esp(1000); f.className = ''; }
 
 /* ---------- Dibujar ---------- */
@@ -244,16 +251,17 @@ function bucle(t) {
   requestAnimationFrame(bucle); const dt = Math.min(.1, (t - ult) / 1000 || 0); if (document.hidden || !cv.width) return; ult = t;
   if (!V) { lob.y += dt; MAPA.mira(380, 1250 + Math.cos(lob.y * .09) * 1150); }
   MAPA.pinta(dt, x => {
-    MAPA.casillas(x, V?.la, t);
+    MAPA.casillas(x, V?.la, t, V ? tab : undefined);
     const L = [], f = calm ? 0 : t / 190 | 0;
     BIOMAS.forEach((B, b) => { if (V && V.p[0].g > b && V.p[1].g > b) return; const c = C.find(c => c.t == 'G' && c.b == b), y = py(c); if (y < cam.v - 20 || y - 150 > cam.v + cam.h) return; const q = bicho(B.g.id), k = 92 / q.h * (q.h > 220 ? 1.35 : 1.05); L.push([y - 6, () => x.drawImage(q.fr[f % 4], px(c) - q.w * k / 2 + (V?.p.some(p => C[p.c] == c) ? 30 : 0), y - 8 - (q.h - 10) * k, q.w * k, q.h * k)]); });
     V?.tr.forEach(([c, j]) => { if (modo == 'local' || !soyYo(j)) return; const q = prop('bidon'), X = px(C[c]) + 18, Y = py(C[c]) + 9; L.push([Y, () => x.drawImage(q.c, X - 15, Y - 30, 30, 35)]); });
     V?.p.forEach((p, j) => { const q = pj[j]; if (!q) return; const H = heroe(p), c = pose[j] ? H.pose(pose[j]) : H.fr[(f / 1.4 | 0) % H.fr.length], k = .46, w = c.width / D * k, h = c.height / D * k; L.push([q.y + j * .1, () => {
-      x.fillStyle = TINTA[j]; x.beginPath(); x.ellipse(q.x, q.y + 1, 19, 9, 0, 0, 7); x.fill(); x.strokeStyle = '#fff6e2'; x.lineWidth = 2; x.stroke(); x.save(); x.translate(q.x, q.y - q.z + 2); if (fx[j]) { const e = (t - fx[j]) / 500; e < 1 ? x.scale(e, 2 - e) : fx[j] = null; } { const e = Math.min(1, (t - (q.sq || 0)) / 230), a = calm ? 0 : Math.cos(e * 7.5) * (1 - e) * .2, s = q.z > 1 && !calm ? .07 : 0; x.scale((q.f || 1) * (1 + a - s), 1 - a + s); } x.drawImage(c, -w / 2, -h + 10 * k, w, h); x.restore();
+      x.fillStyle = TINTA[j]; x.beginPath(); x.ellipse(q.x, q.y + 1, 19, 9, 0, 0, 7); x.fill(); x.strokeStyle = '#fff6e2'; x.lineWidth = 2; x.stroke(); x.save(); x.translate(q.x, q.y - q.z + 2); if (fx[j]) { const e = (t - fx[j]) / 500; e < 1 ? x.scale(e, 2 - e) : fx[j] = null; } { const e = Math.min(1, (t - (q.sq || 0)) / 230), a = calm ? 0 : Math.cos(e * 7.5) * (1 - e) * .2, s = q.z > 1 && !calm ? .07 : 0; if (q.ro) { x.translate(0, -35); x.rotate(q.ro); if (q.li) { x.strokeStyle = '#4f9a3b'; x.lineWidth = 5; x.beginPath(); x.moveTo(6, -22); x.lineTo(6, -260); x.stroke(); } x.translate(0, 35); } x.scale((q.f || 1) * (1 + a - s), 1 - a + s); } x.drawImage(c, -w / 2, -h + 10 * k, w, h); x.restore();
       if (V.t == j && V.f != 'fin') { const a = q.y - q.z - 74 + Math.sin(t / 220) * 3; x.fillStyle = TINTA[j]; x.strokeStyle = '#fff6e2'; x.lineWidth = 3; x.lineJoin = 'round'; x.beginPath(); x.moveTo(q.x - 8, a - 9); x.lineTo(q.x + 8, a - 9); x.lineTo(q.x, a + 2); x.closePath(); x.stroke(); x.fill(); } }]); });
     L.sort((a, b) => a[0] - b[0]).forEach(l => l[1]());
     MAPA.aire(x, t);
-    if (!ocupado && (S?.f == 'ruta' || S?.f == 'ajuste')) (S.f == 'ruta' ? C[S.p[S.t].c].nx.map((n, i) => [n, i]) : [...destinos(S.p[S.t], S.q).map(n => [n, 0]), ...destinos(S.p[S.t], S.q + 1).map(n => [n, 1])]).forEach(([n, i]) => { const c = C[n]; x.strokeStyle = i ? '#e4513f' : '#ffce3d'; x.lineWidth = 5; x.beginPath(); x.ellipse(px(c), py(c), 31 + Math.sin(t / 150) * 2, 23 + Math.sin(t / 150) * 2, 0, 0, 7); x.stroke(); });
+    if (!ocupado && (S?.f == 'ruta' || S?.f == 'ajuste')) (S.f == 'ruta' ? C[S.p[S.t].c].nx.map((n, i) => [n, i]) : [...destinos(S.p[S.t], S.q).map(n => [n, 0]), ...destinos(S.p[S.t], S.q + 1).map(n => [n, 1])]).forEach(([n, i]) => { const c = C[n]; x.strokeStyle = i ? '#e4513f' : '#ffce3d'; x.lineWidth = 5; x.beginPath(); x.ellipse(px(c), py(c), 31 + Math.sin(t / 150) * 2, 23 + Math.sin(t / 150) * 2, 0, 0, 7); x.stroke(); if (S.f == 'ajuste') { const y = py(c) - 40 + Math.sin(t / 200 + i) * 3, X = px(c); x.fillStyle = i ? '#e4513f' : '#ffce3d'; x.strokeStyle = '#2a1f38'; x.lineWidth = 3; x.beginPath(); x.roundRect(X - 17, y - 15, 34, 28, 9); x.moveTo(X - 6, y + 13); x.lineTo(X, y + 21); x.lineTo(X + 6, y + 13); x.stroke(); x.fill(); x.fillStyle = i ? '#fff6e2' : '#2a1f38'; x.font = '800 20px Grandstander, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(S.q + i, X, y); } });
+    if (geiser) { const e = (t - geiser.t) / 800; if (e >= 1) geiser = null; else if (e >= 0 && !calm) { const h = Math.sin(Math.min(1, e * 1.5) * Math.PI) * 120, w = 20 * (1 - e * .5); x.globalAlpha = .9 - e * .5; for (const [k, c] of [[1, '#ff5a1f'], [.6, '#ffb04a'], [.25, '#fff2b0']]) { x.fillStyle = c; x.beginPath(); x.moveTo(geiser.x - w * k, geiser.y); x.quadraticCurveTo(geiser.x - w * k * .6, geiser.y - h * .6, geiser.x - w * k * 1.2, geiser.y - h * k ** .3); x.quadraticCurveTo(geiser.x, geiser.y - h * 1.3 * k ** .3, geiser.x + w * k * 1.2, geiser.y - h * k ** .3); x.quadraticCurveTo(geiser.x + w * k * .6, geiser.y - h * .6, geiser.x + w * k, geiser.y); x.fill(); } x.globalAlpha = 1; } }
     if (pulso) { const e = (t - pulso.t) / 550, c = C[pulso.c]; if (e >= 1) pulso = null; else if (e >= 0) { x.globalAlpha = 1 - e; x.strokeStyle = MAPA.COLOR[c.t]; x.lineWidth = 7 * (1 - e) + 1; x.beginPath(); x.ellipse(px(c), py(c), 26 + e * 42, 19 + e * 31, 0, 0, 7); x.stroke(); x.globalAlpha = 1; } }
     V?.p.forEach((p, j) => { const q = pj[j]; if (!q?.q) return; x.fillStyle = '#2a1f38'; x.beginPath(); x.arc(q.x + 27, q.y - q.z - 62, 14, 0, 7); x.fill(); x.fillStyle = '#ffce3d'; x.font = '800 19px Grandstander, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(q.q, q.x + 27, q.y - q.z - 61); });
     flotan = flotan.filter(f => t - f.n < 1500); x.font = '800 17px Grandstander, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; for (const f of flotan) { const e = (t - f.n) / 1500; x.globalAlpha = Math.min(1, 3 - e * 3); x.lineWidth = 5; x.strokeStyle = '#fff6e2'; const y = f.y - e * 28 - f.d; x.strokeText(f.t, f.x, y); x.fillStyle = f.c; x.fillText(f.t, f.x, y); } x.globalAlpha = 1;
@@ -265,7 +273,7 @@ const bson = () => { $('bson').textContent = sonido ? 'Sonido' : 'Mudo'; };
 
 /* ---------- Empezar, entrar y salir ---------- */
 function arranca(s, seguir) {
-  generacion++; cola = []; ocupado = false; manoDe = -1; FX.limpia(); pulso = null; S = s; MOTOR.baraja(S.sem); V = clon(s); pj = [{ f: 1 }, { f: 1 }]; pose = [null, null]; flotan = []; tapada = true; miniHecho = 0; $('mini').dataset.n = ''; cierraCapas();
+  generacion++; cola = []; ocupado = false; manoDe = -1; FX.limpia(); pulso = geiser = null; conocidas = new Set(s.p.flatMap(p => Array.from({ length: C[p.c].b + 1 }, (_, i) => i))); tab = { lv: s.la, lt: 0, ini: seguir ? 0 : performance.now() + 250 }; if (!seguir) for (let i = 0; i < 9; i++) tone(260 + i * 48, .05, 'triangle', .05, 0, .25 + i * .09); S = s; MOTOR.baraja(S.sem); V = clon(s); pj = [{ f: 1 }, { f: 1 }]; pose = [null, null]; flotan = []; tapada = true; miniHecho = 0; $('mini').dataset.n = ''; cierraCapas();
   for (const i of ['lob', 'cre', 'ayu']) ver(i, 0); for (const i of ['top', 'util', 'pan']) ver(i, 1); MAPA.mide(); coloca(); cabecera(); foco(S.t); cam.x = cam.tx; cam.y = cam.ty; guarda(); if (modo == 'red' && !seguir) RED.pub({ S }); aviso(seguir ? 'Seguimos donde lo dejamos' : `Empieza ${nom(S.t)}`); turno();
 }
 function salir() { generacion++; cola = []; ocupado = false; S = V = null; datosYo = null; window.RED?.sal(); if (window.RED?.invitado()) history.replaceState(null, '', location.pathname + location.search); modo = ''; cierraCapas(); for (const i of ['top', 'util', 'pan', 'cre', 'ayu', 'mis']) ver(i, 0); MAPA.mide(); portada(); }
@@ -288,20 +296,22 @@ function crea(m, lugar = 0, otros = []) {
   z.replaceChildren(el('div', {}, el('h2', {}, m == 'local' ? `Jugador ${otros.length + 1}` : 'Tu animal'), cv_, el('div', { className: 'fila' }, ...ESPECIE.map((e, i) => bot(e, () => { h.k = { ...deRaza(i, Math.random() * 7 | 0), ge: Math.random() * 4 | 0 }; pinta(); }))), el('label', { htmlFor: 'nom' }, 'Nombre'), inp, of, el('div', { className: 'fila' }, bot('Volver', () => { ver('cre', 0); portada(); }), bot('Listo', listo, 'hot')))); pinta(); ver('lob', 0); ver('cre', 1); z.scrollTop = 0;
 }
 /* ---------- Red ---------- */
-let datosYo = null, salaAct = '', gente = new Map(), conectado = false;
+let vieja = '', datosYo = null, salaAct = '', gente = new Map(), conectado = false;
 const otro = () => { if (!S || modo != 'red') return null; const id = yo ? S.ids?.[0] : S.ids?.[1]; return gente.get(id); };
-function conecta(cod, h) { salaAct = cod; gente = new Map(); rivalVisto = false; datosYo = { n: h.n, k: h.k, j: h.j }; RED.entra(cod, m => { gente = m; recibe(); }, ok => { conectado = ok; if (ok != null && S && !ok) aviso('Sin conexión. Reintentando…', 4000); if (!S) sala(); }); RED.pub({ h: datosYo, l: yo, ...(S ? { S } : {}) }); }
+function conecta(cod, h) { salaAct = cod; vieja = ''; hojaAb = false; gente = new Map(); rivalVisto = false; datosYo = { n: h.n, k: h.k, j: h.j, ver: VER }; RED.entra(cod, m => { gente = m; recibe(); }, ok => { conectado = ok; if (ok != null && S && !ok) aviso('Sin conexión. Reintentando…', 4000); if (!S) sala(); }); RED.pub({ h: datosYo, l: yo, ...(S ? { S } : {}) }); }
 const valido = s => s && Number.isInteger(s.sem) && Array.isArray(s.la) && s.p?.length == 2 && s.p.every(p => MISIONES[p.ms?.k]) && Array.isArray(s.ev) && Array.isArray(s.ids) && s.p.every(p => C[p.c] && OFICIOS[p.j] && Array.isArray(p.m) && p.m.every(i => TRUCOS[i]) && p.e.every(i => !i || EQUIPO[i]));
 function recibe() {
   if (modo != 'red') return; for (const [id, d] of gente) {
+    if (d.h && d.h.ver !== VER) { if (vieja != id) { vieja = id; hoja(el('h2', {}, 'No tenéis la misma versión'), el('p', {}, 'Recargad la página los dos. Si sigue saliendo esto, esperad unos 10 minutos y volved a recargar.'), bot('Recargar', () => location.reload(), 'hot'), bot('Cerrar', cierraHoja)); ver('cre', 0); } continue; }
     const s = d.S; if (!valido(s) || !s.ids.includes(RED.yo) || !s.ids.includes(id) || id == RED.yo) continue;
     if (!S || s.id > S.id) { if (d.l === 0) { arranca(clon(s), true); aviso(s.v > 1 ? 'De vuelta a la partida' : `Empieza ${nom(S.t)}`); } }
     else if (s.id == S.id && s.v > S.v) { const salto = s.v > S.v + 1; S = clon(s); guarda(); RED.pub({ S }); if (salto && !ocupado) { arranca(S, true); aviso('Al día otra vez'); } else encola(S); }
   }
-  if (!S && yo == 0) { const r = [...gente].find(([, d]) => d.l === 1 && d.h); if (r) { const [id, d] = r, s = MOTOR.nueva([datosYo, { n: String(d.h.n || 'Rival').slice(0, 12), k: sano(d.h.k), j: d.h.j & 3 }]); s.ids = [RED.yo, id]; if (d.S?.id >= s.id) s.id = d.S.id + 1; return arranca(s); } }
+  if (!S && yo == 0) { const r = [...gente].find(([, d]) => d.l === 1 && d.h?.ver === VER); if (r) { const [id, d] = r, s = MOTOR.nueva([datosYo, { n: String(d.h.n || 'Rival').slice(0, 12), k: sano(d.h.k), j: d.h.j & 3 }]); s.ids = [RED.yo, id]; if (d.S?.id >= s.id) s.id = d.S.id + 1; return arranca(s); } }
   if (S) { const on = !!otro(); if (on != rivalOn) { rivalOn = on; if (!on && rivalVisto) aviso(`${nom(1 - yo)} se ha desconectado`, 3500); rivalVisto ||= on; if (!ocupado && !hojaAb) turno(); } recogeMini(); } else sala();
 }
 function sala() {
+  if (hojaAb) return;
   if (S || modo != 'red') return; const z = $('cre'), u = RED.enlace(), t = `¿Echamos una a Mala Pata? Entra aquí: ${u}`, llena = yo && [...gente.values()].some(d => d.S?.ids && !d.S.ids.includes(RED.yo)); ver('cre', 1);
   z.replaceChildren(el('div', {}, el('div', { className: 've' }, copia(retrato({ k: datosYo.k, j: datosYo.j, e: ['a' + datosYo.j + '0'] }))), el('h2', {}, llena ? 'Esa partida ya tiene a sus dos jugadores' : yo ? 'Entrando…' : 'Invita a tu rival'), el('p', {}, llena ? 'Pide que empiecen una nueva, o crea tú la tuya.' : !conectado ? 'Conectando…' : yo ? 'Esperando a quien te ha invitado. Tiene que tener el juego abierto.' : 'Mándale el enlace. La partida empieza sola en cuanto entre.'),
     yo ? '' : el('div', { className: 'fila' }, el('a', { className: 'b hot', href: 'https://wa.me/?text=' + encodeURIComponent(t), target: '_blank', rel: 'noopener' }, 'Enviar por WhatsApp'), bot('Copiar enlace', async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText(u); b.textContent = 'Copiado'; } catch (x) { b.textContent = u; } })), bot('Volver', salir)));
@@ -314,7 +324,7 @@ function ayuda() {
 /* ---------- Arranque ---------- */
 let ar = null; $('tab').addEventListener('pointerdown', e => { if (e.target != cv || !V) return; ar = { x: e.clientX, y: e.clientY, tx: cam.tx, ty: cam.ty, m: 0 }; cv.setPointerCapture(e.pointerId); });
 cv.addEventListener('pointermove', e => { if (!ar) return; const k = cv.width / cv.clientWidth / cam.s, a = e.clientX - ar.x, b = e.clientY - ar.y; if (Math.hypot(a, b) > 8) ar.m = 1; if (ar.m) { cam.tx = ar.tx - a * k; cam.ty = ar.ty - b * k; } });
-cv.addEventListener('pointerup', e => { if (ar && !ar.m) { const c = MAPA.casillaEn(e.clientX, e.clientY); if (c) aviso(c.t == 'G' ? `${BIOMAS[c.b].g.n}: fuerza ${BIOMAS[c.b].g.f}, ${BIOMAS[c.b].g.v} de vida` : MAPA.NOMBRE[c.t], 2600); } ar = null; }); cv.addEventListener('pointercancel', () => ar = null);
+cv.addEventListener('pointerup', e => { if (ar && !ar.m) { const c = MAPA.casillaEn(e.clientX, e.clientY), i = C.indexOf(c), p = S.p[S.t]; ar = null; if (c && puedo()) { if (S.f == 'ruta') { const r = C[p.c].nx.indexOf(i); if (r >= 0) return manda(S.esp, ['ruta', r]); } if (S.f == 'ajuste') { const a = destinos(p, S.q).includes(i), b = destinos(p, S.q + 1).includes(i); if (a != b) return manda(S.esp, [b ? 'mas' : 'anda']); } } if (c) aviso(V.la.includes(i) ? 'Lava: si acabas aquí el turno, pierdes 2 de vida' : c.t == 'G' ? `${BIOMAS[c.b].g.n}: fuerza ${BIOMAS[c.b].g.f}, ${BIOMAS[c.b].g.v} de vida` : MAPA.NOMBRE[c.t], 2600); } ar = null; }); cv.addEventListener('pointercancel', () => ar = null);
 cv.addEventListener('wheel', e => { if (V) { cam.ty += e.deltaY / cam.s * 1.5; e.preventDefault(); } }, { passive: false });
 $('mis').addEventListener('click', () => { if (modo == 'local' && tapada) { tapada = false; mano(); } else aviso('Al cumplirla: +1 de fuerza y 5 monedas. Tu rival no la ve', 3000); });
 $('j0').addEventListener('click', () => { if (!ocupado) ficha(0); }); $('j1').addEventListener('click', () => { if (!ocupado) ficha(1); }); $('bayu').addEventListener('click', ayuda); $('bson').addEventListener('click', () => { sonido = !sonido; bson(); if (ac) sonido ? ac.resume() : ac.suspend(); else despierta(); });
@@ -322,5 +332,5 @@ $('bsal').addEventListener('click', () => { if (ocupado) return aviso('Un segund
 const mide = () => { MAPA.mide(); FX.mide(); }; addEventListener('resize', mide); new ResizeObserver(mide).observe($('tab'));
 addEventListener('pointerdown', e => { despierta(); const b = e.target.closest?.('button,.b'); if (b && !b.disabled && e.target.closest('main,section')) tone(420, .05, 'sine', .05, 620); }, true); addEventListener('keydown', despierta, true); addEventListener('hashchange', () => { if (!S) { ver('cre', 0); portada(); } });
 window.JUEGO = { get S() { return S; }, get ocupado() { return ocupado; }, manda };
-bson(); portada(); MAPA.mide(); (document.fonts ? Promise.race([document.fonts.load('800 27px Grandstander', '?'), new Promise(r => setTimeout(r, 2500))]).catch(() => {}) : Promise.resolve()).then(() => { MAPA.prepara(); requestAnimationFrame(bucle); });
+bson(); MOTOR.baraja(Math.random() * 1e9 | 0); portada(); MAPA.mide(); (document.fonts ? Promise.race([document.fonts.load('800 27px Grandstander', '?'), new Promise(r => setTimeout(r, 2500))]).catch(() => {}) : Promise.resolve()).then(() => { MAPA.prepara(); requestAnimationFrame(bucle); });
 })();
