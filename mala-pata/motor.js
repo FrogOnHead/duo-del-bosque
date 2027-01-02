@@ -212,7 +212,7 @@ function act(S0, j, a) {
     if (k != 'vale') return null;
     if (c.k == 'tr') { if (p.m.length < MANO) { p.m.push(c.id); di('roba', { j, id: c.id }); } else oro(p, 2); robaTruco(p, (tiene(p, 'truco') ? 1 : 0) + (p.j == 2 ? 1 : 0)); pasa(); return S; }
     const s = c.id; S.c = null;
-    if (s == 'regalo') { S.c = { k: 'eq', id: equipoDe(Math.min(C[p.c].b, 3), p) }; return S; }
+    if (s == 'regalo') { S.c = { k: 'eq', id: equipoDe(Math.min(C[p.c].b, 3), p) }; di('carta', { j }); return S; }
     if (s == 'rebajas') { tienda(p); return S; }
     if (s == 'reto') { mini('feria'); return S; }
     if (s == 'plaga') for (const q of S.p) if (q.m.length) { const id = q.m.splice(Math.floor(azar() * q.m.length), 1)[0]; di('vuela', { j: num(q), id }); }

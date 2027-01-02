@@ -23,7 +23,7 @@ const DIBS = { viento: () => prop('cometa').c, pozo: () => prop('pozo').c, buzon
 const PUNTOS = [, [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
 function dadoC(n) { const [z, x] = mk(60, 60); x.fillStyle = '#cdbfa6'; x.beginPath(); x.roundRect(4, 7, 52, 50, 11); x.fill(); x.fillStyle = '#fff6e2'; x.beginPath(); x.roundRect(4, 3, 52, 50, 11); x.fill(); x.fillStyle = '#2a1f38'; for (const i of PUNTOS[n]) { x.beginPath(); x.arc(16 + i % 3 * 14, 14 + (i / 3 | 0) * 14, 4.8, 0, 7); x.fill(); } return z; }
 const dadoD = n => { const d = el('div', { className: 'dado' }); d.append(...[...Array(9)].map(() => el('i'))); d.pon = n => [...d.children].forEach((c, i) => c.className = PUNTOS[n].includes(i) ? 's' : ''); d.pon(n || 6); return d; };
-const rueda = async (ds, fin, ms = 700) => { const t0 = performance.now(); ds.forEach(d => d.classList.add('gira')); let q = 0; const para = i => { ds[i].classList.remove('gira'); ds[i].pon(fin[i]); FX.bota(ds[i], 1.3, 320); tone(fin[i] == 6 ? 880 : 330 + fin[i] * 45, .14, 'triangle', .1); FX.vibra(12); if (fin[i] == 6) FX.chispas(...FX.centro(ds[i]), 14, { f: 2, c: ['#ffce3d', '#fff6e2'] }); q++; }; while (q < ds.length) { const t = performance.now() - t0; for (let i = q; i < ds.length; i++) { if (t >= (ms + i * 420) * PR) para(i); else ds[i].pon(1 + Math.random() * 6 | 0); } tone(160 + Math.random() * 90, .03, 'square', .018); await esp(70); } };
+const rueda = async (ds, fin, ms = 700, entre = 420) => { const t0 = performance.now(); ds.forEach(d => d.classList.add('gira')); let q = 0; const para = i => { ds[i].classList.remove('gira'); ds[i].pon(fin[i]); FX.bota(ds[i], 1.3, 320); tone(fin[i] == 6 ? 880 : 330 + fin[i] * 45, .14, 'triangle', .1); FX.vibra(12); if (fin[i] == 6) FX.chispas(...FX.centro(ds[i]), 14, { f: 2, c: ['#ffce3d', '#fff6e2'] }); q++; }; while (q < ds.length) { const t = performance.now() - t0; for (let i = q; i < ds.length; i++) { if (t >= (ms + i * entre) * PR) para(i); else ds[i].pon(1 + Math.random() * 6 | 0); } tone(160 + Math.random() * 90, .03, 'square', .018); await esp(70); } };
 const nom = j => S?.p[j].n || '', soyYo = j => modo == 'red' ? j == yo : modo == 'bot' ? j == 0 : true;
 const aviso = (t, ms = 2200) => { $('aviso').textContent = t; $('aviso').className = 'si'; clearTimeout(avT); avT = setTimeout(() => $('aviso').className = '', ms); };
 const ver = (i, on) => $(i).hidden = !on;
@@ -59,7 +59,7 @@ async function anima(e, s) {
     case 'mueve': await camina(e.j, e.ru, e.a); await esp(180); break;
     case 'vida': p.vi += e.d; cabecera(); toque(e.j, e.d); if (e.d < 0) { tiembla(14); FX.vibra(40); } else chis(e.j, 12, { c: ['#8fe06f', '#fff6e2', '#3da36a'], g: -120, v: 120 }); flota(e.j, (e.d > 0 ? '+' : '−') + Math.abs(e.d) + ' vida', e.d > 0 ? '#3da36a' : '#e4513f'); pose[e.j] = e.d < 0 ? 'dolor' : 'feliz'; e.d > 0 ? sfx.heal() : sfx.hurt(); golpeVisto(e); await esp(e.d < 0 ? 620 : 450); pose[e.j] = null; break;
     case 'oro': p.o += e.d; cabecera(); toque(e.j, e.d); if (e.d > 0) chis(e.j, Math.min(16, 4 + e.d * 2), { c: ['#ffce3d', '#d8940f', '#ffe58a'], v: 260, a: 1.6 }); flota(e.j, (e.d > 0 ? '+' : '−') + Math.abs(e.d) + (Math.abs(e.d) == 1 ? ' moneda' : ' monedas'), '#c98a10'); sfx.mon(); await esp(330); break;
-    case 'roba': { const c = soyYo(e.j) && modo != 'local'; if (c) aviso(`Nuevo truco: ${TRUCOS[e.id].n}`); else flota(e.j, '+1 truco', '#8a5cc2'); p.m.push(e.id); cabecera(); mano(); await esp(450); break; }
+    case 'roba': { if (V.c?.k != 'ti' && !(V.c?.k == 'tr' && V.c.id == e.id)) { ver('carta', 0); await saca('tr', soyYo(e.j) && modo != 'local' ? cartaT(e.id) : null, 1); } V.c = null; const c = soyYo(e.j) && modo != 'local'; if (c) aviso(`Nuevo truco: ${TRUCOS[e.id].n}`); else flota(e.j, '+1 truco', '#8a5cc2'); p.m.push(e.id); cabecera(); mano(); await esp(450); break; }
     case 'truco': { const i = p.m.indexOf(e.id); if (i >= 0) p.m.splice(i, 1); cabecera(); mano(); sfx.fuerte(); await ensena(cartaT(e.id), `${n} juega`, 1500); break; }
     case 'espejo': sfx.perf(); await ensena(cartaT('espejo'), `¡${n} se lo devuelve!`, 1900); break;
     case 'inmune': aviso(e.s ? `${n} es puro sigilo: no le hace efecto` : `${n} huele a ajo: no le hace efecto`); await esp(1100); break;
@@ -76,7 +76,7 @@ async function anima(e, s) {
     case 'duerme': aviso(`${n} se queda frito y pierde el turno`, 2600); foco(e.j); await esp(1500); break;
     case 'hoguera': aviso(C[p.c].t == 'H' ? `${n} se calienta en la hoguera` : `${n} descansa`); await esp(350); break;
     case 'ponte': { const q = EQUIPO[e.id]; p.e[q.s] = e.id; cabecera(); aviso(`${n} se equipa: ${nomEq(p, e.id)}`); pose[e.j] = 'feliz'; sfx.save(); foco(e.j); cierraCarta(); fx[e.j] = performance.now(); chis(e.j, 16, { f: 2, c: ['#ffce3d', '#fff6e2'] }); await esp(900); pose[e.j] = null; break; }
-    case 'carta': foco(e.j); await esp(250); break;
+    case 'carta': foco(e.j); await esp(200); if (s.c?.k != 'ti') { await saca(s.c.k, caraDe(s, e.j)); sacada = s.v; } break;
     case 'pelea': V.b = clon(s.b); V.t = e.j; await abrePelea(); break;
     case 'golpe': await golpea(e); break;
     case 'huye': aviso(`${n} pone pies en polvorosa`); sfx.adios(); ver('pelea', 0); await esp(300); break;
@@ -107,6 +107,14 @@ const carta = (c, tipo, n, d, img, cl_ = '') => el('div', { className: 'car ' + 
 const cartaT = id => carta(TRUCOS[id].m == 'p' || TRUCOS[id].m == 'r' ? '#8a5cc2' : '#2f9a86', TIPO[TRUCOS[id].m], TRUCOS[id].n, TRUCOS[id].d, DIBT[id]());
 const cartaE = (p, id) => carta('#e0a020', ['Arma', 'Cuerpo', 'Cabeza', 'Amuleto'][EQUIPO[id].s], nomEq(p, id), queHace(id), pintaIcono(idEq(p, id)));
 const cierraCarta = () => { if (!hojaAb) ver('carta', 0); }, cierraCapas = () => { hojaAb = false; for (const i of ['carta', 'pelea', 'mini', 'dados']) ver(i, 0); };
+/* sacar una carta: sube de lo alto de su mazo, se da la vuelta y se queda en el centro. Sin cara, se queda boca abajo */
+const MAZO = { eq: ['#e0a020', 'Tesoros'], tr: ['#8a5cc2', 'Trucos'], su: ['#3a8fd0', 'Sucesos'] };
+let sacada = 0; const reves = k => el('div', { className: 'car reves', style: `--k:${MAZO[k][0]}` }, el('b', {}, MAZO[k][1]));
+const caraDe = (s, j) => { const c = s.c; return c.k == 'eq' ? cartaE(s.p[j], c.id) : c.k == 'su' ? carta('#3a8fd0', 'Suceso', SUCESOS[c.id].n, SUCESOS[c.id].d, DIBS[c.id]()) : modo == 'local' || soyYo(j) ? cartaT(c.id) : null; };
+async function saca(k, cara, breve) {
+  const z = $('carta'); $('aviso').className = ''; hojaAb = false; z.replaceChildren(el('div', { className: 'saca' + (cara ? '' : ' ciega') }, el('div', { className: 'mazo' }, reves(k), reves(k), reves(k), reves(k)), el('div', { className: 'sube' }, el('div', { className: 'gira3' }, reves(k), cara || '')))); ver('carta', 1);
+  tone(300, .09, 'triangle', .06, 420); await esp(300); sfx.jump(); FX.vibra(10); await esp(430); if (cara) { sfx.good(); FX.chispas(...FX.centro(z.querySelector('.saca')), 16, { f: 2, c: [MAZO[k][0], '#fff6e2', '#ffce3d'], v: 330 }); } await esp(breve ? cara ? 900 : 350 : 380); if (breve) ver('carta', 0);
+}
 async function ensena(c, t, ms) { $('aviso').className = ''; $('carta').replaceChildren(el('h2', {}, t), c); ver('carta', 1); await esp(ms); ver('carta', 0); }
 function mano() {
   const z = $('mano'); if (!V) return; const j = modo == 'red' ? yo : modo == 'bot' ? 0 : V.f == 'pre' ? V.esp : V.t, p = V.p[j]; if (j != manoDe) { manoDe = j; tapada = true; } const tapa = modo == 'local' && tapada;
@@ -142,7 +150,7 @@ const posa = (l, c) => { const f = $('pelea').querySelector(`.${l} .fig`); f?.re
 function impacto(l, n, fuerte) { const z = $('pelea'), f = z.querySelector('.' + l + ' .fig'); if (!f) return; const d = el('b', { className: 'dan' }, '−' + n); f.append(d); setTimeout(() => d.remove(), 900); f.classList.remove('luz_'); void f.offsetWidth; f.classList.add('luz_'); sfx.hit(); if (fuerte) sfx.boom(); FX.chispas(...FX.centro(f), fuerte ? 30 : 15, { c: ['#fff6e2', '#ffce3d', l == 'malo' ? '#ef7f3a' : '#e4513f'], v: fuerte ? 460 : 300 }); FX.sacude(z, fuerte ? 16 : 9, fuerte ? 420 : 260); FX.vibra(fuerte ? [40, 30, 90] : 35); }
 async function golpea(e) {
   if ($('pelea').hidden) await abrePelea(true); const z = $('pelea'), [a, b] = z.querySelectorAll('.dado'), H = heroe(V.p[e.j]), B = bicho(V.b.id); posa('bueno', H.fr[0]); posa('malo', B.fr[0]);
-  await rueda([a, b], [e.m, e.db], 750); z.querySelector('.bueno .suma').textContent = `${e.fm} + ${e.m} = ${e.A}`; z.querySelector('.malo .suma').textContent = `${e.fe} + ${e.db} = ${e.Z}`; await esp(650);
+  await rueda([a, b], [e.m, e.db], 600, 330); z.querySelector('.bueno .suma').textContent = `${e.fm} + ${e.m} = ${e.A}`; z.querySelector('.malo .suma').textContent = `${e.fe} + ${e.db} = ${e.Z}`; await esp(520);
   const su = (l, c) => { const f = z.querySelector(`.${l}`); f.classList.remove('ata', 'ay'); void f.offsetWidth; f.classList.add(c); };
   if (e.g > 0) { posa('bueno', H.pose('golpe')); su('bueno', 'ata'); sfx.zas(); await esp(170); posa('malo', B.pose('dolor')); su('malo', 'ay'); impacto('malo', 1, !e.v); V.b.v = e.v; rotulo(e.A == e.Z ? '¡La lanza llega antes!' : '¡Toma!'); }
   else if (e.g < 0) { su('malo', 'ata'); sfx.zas(); await esp(170); if (e.esc) { sfx.fuerte(); rotulo('¡Clonc! La cazuela aguanta'); } else { posa('bueno', H.pose('dolor')); su('bueno', 'ay'); impacto('bueno', V.b.d); rotulo('¡Ay!'); } }
@@ -182,9 +190,10 @@ function turno() {
 function acierto(p, b) { const d = fuerza(p) + b.bj - b.f - b.bf; let D_ = [0, 1, 1, 1, 1, 1, 1].map(x => x / 6); if (b.gaf) D_ = D_.map((_, i) => i ? (13 - 2 * i) / 36 : 0); if (MOTOR.tiene(p, 'suerte')) { const u = b.gaf ? D_[1] : 1 / 6; D_ = D_.map((x, i) => !i ? 0 : (i == 1 ? 0 : x) + u / 6); } let w = 0; for (let m = 1; m < 7; m++) for (let e = 1; e < 7; e++) { const x = d + m - e; if (x > 0 || !x && p.j == 3) w += D_[m] / 6; } return Math.round(w * 100); }
 function muestraCarta(mia) {
   const c = S.c, p = S.p[S.t], z = $('carta'); hojaAb = false; ver('carta', 1);
-  if (c.k == 'eq') return z.replaceChildren(cartaE(p, c.id));
-  if (c.k == 'tr') return z.replaceChildren(mia && modo != 'local' || modo == 'local' ? cartaT(c.id) : el('div', { className: 'car dorso' }));
-  if (c.k == 'su') return z.replaceChildren(carta('#3a8fd0', 'Suceso', SUCESOS[c.id].n, SUCESOS[c.id].d, DIBS[c.id]()));
+  const fija = e => { if (sacada == S.v) e.classList.add('fija'); return e; };
+  if (c.k == 'eq') return z.replaceChildren(fija(cartaE(p, c.id)));
+  if (c.k == 'tr') return z.replaceChildren(fija(caraDe(S, S.t) || reves('tr')));
+  if (c.k == 'su') return z.replaceChildren(fija(caraDe(S, S.t)));
   z.replaceChildren(el('h2', {}, 'Tienda de Tapón'), el('div', { className: 'tienda' }, ...c.of.map((o, i) => { if (!o) return el('div', { className: 'art ya' }, 'Vendido'); const [k, id, pr] = o, a = k == 'eq' && p.e[EQUIPO[id].s], no = !mia || p.o < pr || k == 'tr' && p.m.length >= MOTOR.MANO;
     return el('button', { className: 'art', disabled: no, on: () => manda(S.esp, ['compra', i]) }, copia(k == 'eq' ? pintaIcono(idEq(p, id)) : DIBT[id]()), el('span', {}, el('b', {}, k == 'eq' ? nomEq(p, id) : TRUCOS[id].n), el('small', {}, k == 'eq' ? queHace(id) : k == 'vi' ? 'Recuperas 4 de vida ahora' : TRUCOS[id].d), a && a != 'w0' ? el('small', { className: 'cam' }, `Sustituye a: ${nomEq(p, a)}`) : ''), el('em', {}, ic('oro'), ' ' + pr)); })));
 }
