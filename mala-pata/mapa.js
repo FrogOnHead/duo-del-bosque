@@ -2,7 +2,7 @@
    Pinta el mapa entero una vez en un lienzo grande (capas de papel rasgado, camino, casillas y decorado)
    y cada fotograma recorta el trozo que se ve y pone encima lo que se mueve. */
 (() => {
-const { C, ALTO, BIOMAS } = MOTOR, AN = 760, X0 = -180, PIE = 76, AL = ALTO * 4 + 410 + PIE, K = Math.min(1.8, Math.max(1.3, (devicePixelRatio || 1) * .9));
+const { C, ALTO, BIOMAS } = MOTOR, AN = 760, X0 = -180, PIE = 150, AL = ALTO * 4 + 470 + PIE, K = Math.min(1.8, Math.max(1.3, (devicePixelRatio || 1) * .9));
 const px = c => c.x - X0, py = c => AL - PIE - c.y;
 const SUELO = [['#a9d17c', '#c0df93', '#8fbe68'], ['#3f9468', '#55a877', '#2f7a58'], ['#5d4350', '#705262', '#48333f'], ['#dbe8f1', '#f1f7fa', '#bfd3e3'], ['#46508a', '#5a65a3', '#363e70']];
 const SENDA = ['#f0dca6', '#d8cf8c', '#a98078', '#a9c2d8', '#8791c4'];
@@ -41,7 +41,7 @@ function casilla(x, X, Y, c) {
 function construye() {
   const [z, x] = mk(AN, AL, K); g = x; sd = 4242;
   for (let b = 4; b >= 0; b--) {
-    const techo = b == 4 ? -20 : AL - PIE - (b + 1) * ALTO - 6, base = AL - PIE - b * ALTO + 40, [s, cl_, os] = SUELO[b];
+    const techo = b == 4 ? -20 : AL - PIE - (b + 1) * ALTO - 6, base = AL - PIE - b * ALTO + (b ? 40 : PIE), [s, cl_, os] = SUELO[b];
     let d = `M-10 ${base + 60}V${techo}`; for (let i = 0; i <= AN + 20; i += 13) d += `L${i} ${(techo + Math.sin(i / 47 + b) * 11 + R(-3.5, 3.5)).toFixed(1)}`; d += `V${base + 60}Z`; const P = new Path2D(d);
     if (b < 4) { x.save(); x.shadowColor = 'rgba(20,10,40,.4)'; x.shadowBlur = 16 * K; x.shadowOffsetY = -3 * K; x.lineWidth = 11; x.lineJoin = 'round'; x.strokeStyle = '#fff6e2'; x.stroke(P); x.restore(); }
     x.fillStyle = s; x.fill(P); x.save(); x.clip(P);
@@ -87,15 +87,21 @@ function aire(x, t) {
 }
 
 /* ---------- Cámara ---------- */
-const cam = { x: 380, y: AL - 260, tx: 380, ty: AL - 260, s: 1, w: 1, h: 1, mano: 0 };
-const mira = (X, Y) => { cam.tx = X; cam.ty = Y; cam.mano = 0; };
+const cam = { x: 380, y: AL - 260, tx: 380, ty: AL - 260, s: 1, w: 1, h: 1, mano: 0, base: 1, z: 1, tz: 1 };
+const mira = (X, Y) => { cam.tx = X; cam.ty = Y; cam.mano = 0; cam.tz = 1; };
+/* que se vean enteros todos estos puntos [x, arriba, abajo], sin que los tape la cabecera (ar) ni los botones de abajo (ab); si no caben, se aleja */
+function encuadra(L, ar, ab) {
+  const r = cv.parentNode, d = cv.width / r.clientWidth, b = cam.base / d, x0 = Math.min(...L.map(p => p[0])) - 36, x1 = Math.max(...L.map(p => p[0])) + 36, y0 = Math.min(...L.map(p => p[1])), y1 = Math.max(...L.map(p => p[2])), h = r.clientHeight - ar - ab;
+  const z = Math.max(r.clientWidth / b / AN, Math.min(1, r.clientWidth / b / (x1 - x0), h / b / (y1 - y0))); mira((x0 + x1) / 2, (y0 + y1) / 2 - (ar - ab) / 2 / b / z); cam.tz = z;
+}
 function mide() {
   const r = cv.parentNode.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2); if (!r.width || !r.height) return; cv.width = r.width * d; cv.height = r.height * d;
-  cam.s = Math.max(Math.min(r.width / 400, r.height / 430), r.width / 740) * d; cam.w = cv.width / cam.s; cam.h = cv.height / cam.s;
+  cam.base = Math.max(Math.min(r.width / 400, r.height / 430), r.width / 740) * d; cam.s = cam.base * cam.z; cam.w = cv.width / cam.s; cam.h = cv.height / cam.s;
 }
 const ten = (v, a, b) => a > b ? (a + b) / 2 : Math.max(a, Math.min(b, v));
 function pinta(dt, pone) {
   lienzo ||= construye(); const x = cv.getContext('2d'), e = 1 - Math.exp(-dt * 5);
+  if (Math.abs(cam.tz - cam.z) > .002) { cam.z += (cam.tz - cam.z) * e; cam.s = cam.base * cam.z; cam.w = cv.width / cam.s; cam.h = cv.height / cam.s; }
   cam.tx = ten(cam.tx, cam.w / 2, AN - cam.w / 2); cam.ty = ten(cam.ty, cam.h / 2, AL - cam.h / 2); cam.x += (cam.tx - cam.x) * e; cam.y += (cam.ty - cam.y) * e;
   cam.sac = (cam.sac || 0) * Math.exp(-dt * 9); const sx = (Math.random() - .5) * cam.sac, sy = (Math.random() - .5) * cam.sac, u = ten(cam.x + sx, cam.w / 2, AN - cam.w / 2) - cam.w / 2, v = ten(cam.y + sy, cam.h / 2, AL - cam.h / 2) - cam.h / 2;
   x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(lienzo, u * K, v * K, cam.w * K, cam.h * K, 0, 0, cv.width, cv.height); x.setTransform(cam.s, 0, 0, cam.s, -u * cam.s, -v * cam.s); cam.u = u; cam.v = v; pone(x);
@@ -103,5 +109,5 @@ function pinta(dt, pone) {
 const enPantalla = (X, Y) => { const d = cv.width / cv.parentNode.clientWidth; return [(X - cam.u) * cam.s / d, (Y - cam.v) * cam.s / d]; };
 const casillaEn = (ex, ey) => { const r = cv.getBoundingClientRect(), d = cv.width / r.width, X = (ex - r.left) * d / cam.s + cam.u, Y = (ey - r.top) * d / cam.s + cam.v; return C.find(c => Math.hypot(px(c) - X, (py(c) - Y) * 1.3) < 32); };
 const ver = (X, Y) => X > cam.u && X < cam.u + cam.w && Y > cam.v && Y < cam.v + cam.h;
-window.MAPA = { casillas, aire, REGLA, ver, px, py, cam, mira, mide, pinta, enPantalla, casillaEn, COLOR, NOMBRE, SUELO, prepara: () => lienzo ||= construye(), ajusta };
+window.MAPA = { encuadra, casillas, aire, REGLA, ver, px, py, cam, mira, mide, pinta, enPantalla, casillaEn, COLOR, NOMBRE, SUELO, prepara: () => lienzo ||= construye(), ajusta };
 })();
