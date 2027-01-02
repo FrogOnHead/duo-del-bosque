@@ -77,10 +77,11 @@ const ten = (v, a, b) => a > b ? (a + b) / 2 : Math.max(a, Math.min(b, v));
 function pinta(dt, pone) {
   lienzo ||= construye(); const x = cv.getContext('2d'), e = 1 - Math.exp(-dt * 5);
   cam.tx = ten(cam.tx, cam.w / 2, AN - cam.w / 2); cam.ty = ten(cam.ty, cam.h / 2, AL - cam.h / 2); cam.x += (cam.tx - cam.x) * e; cam.y += (cam.ty - cam.y) * e;
-  const u = ten(cam.x, cam.w / 2, AN - cam.w / 2) - cam.w / 2, v = ten(cam.y, cam.h / 2, AL - cam.h / 2) - cam.h / 2;
+  cam.sac = (cam.sac || 0) * Math.exp(-dt * 9); const sx = (Math.random() - .5) * cam.sac, sy = (Math.random() - .5) * cam.sac, u = ten(cam.x + sx, cam.w / 2, AN - cam.w / 2) - cam.w / 2, v = ten(cam.y + sy, cam.h / 2, AL - cam.h / 2) - cam.h / 2;
   x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(lienzo, u * K, v * K, cam.w * K, cam.h * K, 0, 0, cv.width, cv.height); x.setTransform(cam.s, 0, 0, cam.s, -u * cam.s, -v * cam.s); cam.u = u; cam.v = v; pone(x);
 }
 const enPantalla = (X, Y) => { const d = cv.width / cv.parentNode.clientWidth; return [(X - cam.u) * cam.s / d, (Y - cam.v) * cam.s / d]; };
 const casillaEn = (ex, ey) => { const r = cv.getBoundingClientRect(), d = cv.width / r.width, X = (ex - r.left) * d / cam.s + cam.u, Y = (ey - r.top) * d / cam.s + cam.v; return C.find(c => Math.hypot(px(c) - X, (py(c) - Y) * 1.3) < 32); };
-window.MAPA = { px, py, cam, mira, mide, pinta, enPantalla, casillaEn, COLOR, NOMBRE, SUELO, prepara: () => lienzo ||= construye(), ajusta };
+const ver = (X, Y) => X > cam.u && X < cam.u + cam.w && Y > cam.v && Y < cam.v + cam.h;
+window.MAPA = { ver, px, py, cam, mira, mide, pinta, enPantalla, casillaEn, COLOR, NOMBRE, SUELO, prepara: () => lienzo ||= construye(), ajusta };
 })();
