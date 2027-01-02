@@ -6,8 +6,9 @@ const { C, ALTO, BIOMAS } = MOTOR, AN = 760, X0 = -180, PIE = 76, AL = ALTO * 4 
 const px = c => c.x - X0, py = c => AL - PIE - c.y;
 const SUELO = [['#a9d17c', '#c0df93', '#8fbe68'], ['#3f9468', '#55a877', '#2f7a58'], ['#5d4350', '#705262', '#48333f'], ['#dbe8f1', '#f1f7fa', '#bfd3e3'], ['#46508a', '#5a65a3', '#363e70']];
 const SENDA = ['#f0dca6', '#d8cf8c', '#a98078', '#a9c2d8', '#8791c4'];
-const COLOR = { M: '#d8483c', T: '#f2b632', P: '#8a5cc2', S: '#3a8fd0', $: '#3da36a', H: '#ef7f3a', F: '#e7669b', G: '#40313c' };
-const NOMBRE = { M: 'Monstruo: toca pelear', T: 'Tesoro: una pieza de equipo', P: 'Truco: una carta para fastidiar o ayudarte', S: 'Suceso: puede pasar cualquier cosa', $: 'Tienda: gasta tus monedas', H: 'Hoguera: recuperas 4 de vida', F: 'Feria: minijuego entre los dos', G: 'Guardián: hay que vencerlo para seguir' };
+const COLOR = { M: '#d8483c', T: '#f2b632', P: '#8a5cc2', S: '#3a8fd0', $: '#3da36a', H: '#ef7f3a', F: '#e7669b', G: '#40313c', L: '#4f9a3b', I: '#8fcdea' };
+const NOMBRE = { M: 'Monstruo: toca pelear', T: 'Tesoro: una pieza de equipo', P: 'Truco: una carta para fastidiar o ayudarte', S: 'Suceso: puede pasar cualquier cosa', $: 'Tienda: gasta tus monedas', H: 'Hoguera: recuperas 4 de vida', F: 'Feria: minijuego entre los dos', G: 'Guardián: hay que vencerlo para seguir', L: 'Liana: te columpias hasta otra casilla', I: 'Hielo: resbalas a la casilla siguiente' };
+const REGLA = ['Aquí se descansa mejor: +5 de vida en vez de +3', 'Si caes en una liana, te lleva a otra casilla', 'Si acabas el turno sobre lava, pierdes 2 de vida. Cambia de sitio cada turno', 'Si caes en hielo, resbalas a la casilla siguiente', 'Arriba espera Don Severo. Ánimo'];
 /* decorado por zona: [qué, variante, escala, cuántos] */
 const DECO = [[['arbol', 0, .62, 15], ['arbusto', 0, .6, 9], ['flores', 0, .8, 13], ['setas', 0, .6, 4], ['valla', 0, .6, 3]], [['arbol', 0, .8, 17], ['junco', 0, .6, 10], ['arbusto', 0, .8, 12], ['setas', 0, .7, 7]], [['quemado', 0, .58, 12], ['roca', 0, .8, 13], ['barril', 0, .5, 3], ['vagoneta', 0, .55, 2]], [['pino', 0, .62, 20], ['cristal', 0, .6, 8], ['roca', 0, .6, 6]], [['cristal', 0, .7, 7], ['pino', 0, .6, 8], ['farola', 0, .55, 4]]];
 let lienzo;
@@ -29,9 +30,11 @@ function mideAire(img) { // recorta el aire de alrededor
   for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) if (d[(y * w + x) * 4 + 3] > 40) { a = Math.min(a, x); c = Math.max(c, x); b = Math.min(b, y); e = Math.max(e, y); }
   return [a, b, Math.max(1, c - a), Math.max(1, e - b)];
 }
-function casilla(x, c) {
-  const X = px(c), Y = py(c), G = c.t == 'G', a = G ? 40 : 25, b = G ? 27 : 18.5, el = (dy, k, f) => { x.fillStyle = f; x.beginPath(); x.ellipse(X, Y + dy, a * k, b * k, 0, 0, 7); x.fill(); };
+function casilla(x, X, Y, c) {
+  const G = c.t == 'G', a = G ? 40 : 25, b = G ? 27 : 18.5, el = (dy, k, f) => { x.fillStyle = f; x.beginPath(); x.ellipse(X, Y + dy, a * k, b * k, 0, 0, 7); x.fill(); };
   el(9, 1.1, 'rgba(25,15,40,.25)'); el(6, 1, osc(COLOR[c.t], .5)); el(0, 1, '#fff6e2'); el(0, .84, COLOR[c.t]); el(-1, .7, mix(COLOR[c.t], '#ffffff', .22));
+  if (c.t == 'I') { x.strokeStyle = '#ffffff'; x.lineWidth = 3; x.lineCap = 'round'; x.stroke(new Path2D(`M${X - 13} ${Y + 1}l9 -7M${X - 4} ${Y + 6}l14 -11M${X + 7} ${Y + 7}l7 -5`)); return; }
+  if (c.t == 'L') { x.strokeStyle = '#fff6e2'; x.lineWidth = 3.5; x.lineCap = 'round'; x.stroke(new Path2D(c.li > C.indexOf(c) ? `M${X - 9} ${Y + 6}Q${X - 8} ${Y - 9} ${X + 9} ${Y - 6}M${X + 3} ${Y - 11}L${X + 10} ${Y - 6}L${X + 4} ${Y}` : `M${X + 9} ${Y - 7}Q${X + 8} ${Y + 7} ${X - 8} ${Y + 5}M${X - 3} ${Y - 1}L${X - 10} ${Y + 5}L${X - 2} ${Y + 10}`)); return; }
   if (c.t == 'S') { x.fillStyle = '#fff6e2'; x.font = '800 27px Grandstander, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('?', X, Y); return; }
   if (ICO[c.t]) { const i = ICO[c.t](), r = ajusta(i), k = Math.min(30 / r[2], 27 / r[3]); x.drawImage(i, ...r, X - r[2] * k / 2, Y - 2 - r[3] * k / 2, r[2] * k, r[3] * k); }
 }
@@ -61,9 +64,23 @@ function construye() {
     for (const [a, b] of pares) for (const t of [.25, .5, .75]) { const u = px(C[a]) + (px(C[b]) - px(C[a])) * t, v = py(C[a]) + (py(C[b]) - py(C[a])) * t; if (Math.abs(u - X) < w * .32 + 10 && v > Y - h * .6 && v < Y + 14) return 0; }
     for (const q of L) if (Math.abs(q.x - X) < (q.c.w * q.k + w) * .3 && Math.abs(q.y - Y) < 15 || hitos.some(h_ => h_[2] == q.c) && Math.abs(q.x - X) < q.c.w * q.k * .5 + w * .3 && Y < q.y + h && Y > q.y - q.c.h * q.k) return 0; return 1; };
   DECO.forEach((D_, b) => { for (const [id, v, k, n] of D_) { const c = prop(id, v); for (let i = 0, t = 0; i < n && t < n * 14; t++) { const X = R(14, AN - 14), Y = AL - PIE - b * ALTO - R(-50, b == 4 ? 330 : ALTO - 30), e = k * R(.85, 1.12); if (libre(X, Y, c.w * e * .75, c.h * e * .85)) { L.push({ x: X, y: Y, c, k: e }); i++; } } } });
-  for (const c of C) casilla(x, c);
   g = x; L.sort((a, b) => a.y - b.y); for (const q of L) { dot(q.x + 3, q.y, q.c.w * q.k * .27, 5, 'rgba(25,15,45,.2)'); puesto(q.c, q.x, q.y, q.k); }
   return z;
+}
+
+/* las casillas van aparte del fondo: el tablero se baraja en cada partida */
+const sellos = {}; function sello(c) { const k = c.t == 'L' ? 'L' + c.i : c.t; if (sellos[k]) return sellos[k]; const [z, x] = mk(104, 90, 2); casilla(x, 52, 42, c); return sellos[k] = z; }
+function casillas(x, la, t) {
+  for (const c of C) if (c.li >= 0) { const a = C[c.li], X = px(c), Y = py(c), U = px(a), W = py(a); if (Math.max(Y, W) < cam.v - 60 || Math.min(Y, W) > cam.v + cam.h + 60) continue; const p = new Path2D(`M${X} ${Y}Q${(X + U) / 2 + (c.li > C.indexOf(c) ? -34 : 30)} ${(Y + W) / 2 + 12} ${U} ${W}`); x.lineCap = 'round'; x.strokeStyle = '#1f5230'; x.lineWidth = 9; x.stroke(p); x.strokeStyle = '#7fbf4a'; x.lineWidth = 4; x.setLineDash([11, 7]); x.lineDashOffset = -t / 45; x.stroke(p); x.setLineDash([]); }
+  C.forEach((c, i) => { const X = px(c), Y = py(c); if (Y < cam.v - 50 || Y > cam.v + cam.h + 50) return; x.drawImage(sello(c), X - 52, Y - 42, 104, 90);
+    if (la?.includes(i)) { const e = Math.sin(t / 260 + i); x.lineWidth = 7; x.strokeStyle = '#ff5a1f'; x.beginPath(); x.ellipse(X, Y, 29 + e, 21.5 + e, 0, 0, 7); x.stroke(); x.lineWidth = 3; x.strokeStyle = '#ffd05a'; x.stroke(); for (let k = 0; k < 5; k++) { const q = (t / 900 + k * .2 + i * .13) % 1, a = k * 2.4 + i; x.globalAlpha = 1 - q; x.fillStyle = k % 2 ? '#ffd05a' : '#ff7a2f'; x.beginPath(); x.arc(X + Math.cos(a) * 26, Y + Math.sin(a) * 17 - q * 30, 4.5 * (1 - q) + 1, 0, 7); x.fill(); } x.globalAlpha = 1; } });
+}
+/* lo que flota en el aire de cada zona: pétalos, luciérnagas, pavesas, nieve y estrellas */
+function aire(x, t) {
+  if (calm) return; const w = cam.w, h = cam.h;
+  for (let i = 0; i < 34; i++) { const s = i * 137.5, f = k => ((k % 1) + 1) % 1; const mundoY = cam.v + f(s / 91) * h, b = Math.max(0, Math.min(4, Math.floor((AL - PIE - mundoY) / ALTO))), T = t / 1000, baja = [16, 0, -30, 36, 0][b]; 
+    const X = cam.u + f(s / 53 + Math.sin(T * .5 + i) * .025 + (b == 0 || b == 3 ? T * .012 : 0)) * w, Y = mundoY + (baja ? ((T * baja * (1 + i % 3 * .3) + s) % 90) - 45 : Math.sin(T + i) * 9); const pal = baja ? Math.sin(((((T * baja * (1 + i % 3 * .3) + s) % 90) + 90) % 90) / 90 * Math.PI) : .5 + .5 * Math.sin(T * 2.2 + i * 1.7); if (b == 0 && i % 3) continue;
+    x.globalAlpha = Math.max(0, pal) * .9; x.fillStyle = ['#ffd9e6', '#e9ff8a', i % 2 ? '#ff8a3a' : '#ffd05a', '#ffffff', '#fff3b8'][b]; x.beginPath(); b == 0 ? x.ellipse(X, Y, 4.5, 2.4, T + i, 0, 7) : x.arc(X, Y, [0, 2.6, 2.3, 2.9, 1.9][b], 0, 7); x.fill(); } x.globalAlpha = 1;
 }
 
 /* ---------- Cámara ---------- */
@@ -83,5 +100,5 @@ function pinta(dt, pone) {
 const enPantalla = (X, Y) => { const d = cv.width / cv.parentNode.clientWidth; return [(X - cam.u) * cam.s / d, (Y - cam.v) * cam.s / d]; };
 const casillaEn = (ex, ey) => { const r = cv.getBoundingClientRect(), d = cv.width / r.width, X = (ex - r.left) * d / cam.s + cam.u, Y = (ey - r.top) * d / cam.s + cam.v; return C.find(c => Math.hypot(px(c) - X, (py(c) - Y) * 1.3) < 32); };
 const ver = (X, Y) => X > cam.u && X < cam.u + cam.w && Y > cam.v && Y < cam.v + cam.h;
-window.MAPA = { ver, px, py, cam, mira, mide, pinta, enPantalla, casillaEn, COLOR, NOMBRE, SUELO, prepara: () => lienzo ||= construye(), ajusta };
+window.MAPA = { casillas, aire, REGLA, ver, px, py, cam, mira, mide, pinta, enPantalla, casillaEn, COLOR, NOMBRE, SUELO, prepara: () => lienzo ||= construye(), ajusta };
 })();

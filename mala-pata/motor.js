@@ -70,22 +70,40 @@ const OFICIOS = [
   { n: 'Cuchara', d: 'Empieza con 3 trucos, juega 2 por turno y roba de dos en dos.' }, { n: 'Lanza', d: 'Gana los empates en las peleas.' },
 ];
 const MINIS = ['pendulo', 'machaca', 'reflejos', 'topos', 'memoria', 'monedas', 'reloj', 'intruso', 'globo'];
-const MANO = 5, VIDA = 7, PARA_NIVEL = 2;
+/* misión secreta: t = cuántas veces. Al cumplirla: +1 de fuerza y 5 monedas */
+const MISIONES = {
+  feria: { d: 'Gana 2 minijuegos', t: 2 }, puteo: { d: 'Juega 4 trucos para fastidiar', t: 4 }, caza: { d: 'Vence a 3 monstruos', t: 3 }, atajo: { d: 'Coge 2 atajos', t: 2 }, compra: { d: 'Compra 3 cosas en tiendas', t: 3 },
+  rico: { d: 'Junta 18 monedas a la vez', t: 18 }, seis: { d: 'Saca tres veces un 6 al moverte', t: 3 }, trucos: { d: 'Cae en 3 casillas de truco', t: 3 }, moda: { d: 'Lleva algo en cuerpo, cabeza y amuleto', t: 3 },
+};
+const MANO = 5, VIDA = 7, PARA_NIVEL = 2, PASO = 3; // PASO: lo que cuesta sumar 1 a la tirada
 
 /* ---------- Mapa: un camino con un atajo por zona. M monstruo, T tesoro, P truco, S suceso, $ tienda, H hoguera, F feria, G guardián ---------- */
 const ALTO = 540, FORMA = [[70, 50], [150, 38], [235, 55], [318, 82], [345, 158], [352, 240], [302, 308], [215, 312], [238, 205], [130, 272], [58, 342], [86, 420], [172, 440], [272, 470]];
 const CIMA = [[70, 50], [160, 42], [250, 62], [320, 130], [205, 190]];
-const TIPOS = ['TPMSP' + 'TMH' + 'M' + 'P$MT' + 'G', 'PMTSM' + 'TPF' + 'M' + 'HM$P' + 'G', 'MPTFM' + 'THP' + 'M' + 'SM$H' + 'G', 'PMSTP' + 'MFT' + 'M' + 'HMP$' + 'G', 'HPSH' + 'G'];
+/* lo que se reparte en cada zona. Fijos: el atajo (8) es un monstruo y el final (13), el guardián. I hielo: resbalas a la siguiente · L liana: te lleva a otra casilla */
+const SACO = ['TTTPPMMMSH$F', 'TTPPMMSH$F', 'TTPPMMMSF$HH', 'TTPPMMH$FIII', 'HPSH'], LIANAS = { 3: 6, 11: 9 };
 const C = [];
-TIPOS.forEach((tt, b) => {
+SACO.forEach((_, b) => {
   const base = C.length, F = b < 4 ? FORMA : CIMA;
-  [...tt].forEach((t, i) => { const [x, y] = F[i]; C.push({ b, t, x: b % 2 ? 400 - x : x, y: y + b * ALTO, nx: [], pv: [], ata: 0 }); });
+  F.forEach(([x, y], i) => { C.push({ b, i, t: i == F.length - 1 ? 'G' : 'M', li: b == 1 && LIANAS[i] ? base + LIANAS[i] : -1, x: b % 2 ? 400 - x : x, y: y + b * ALTO, nx: [], pv: [], ata: 0 }); });
   const une = (a, z) => { C[base + a].nx.push(base + z); C[base + z].pv.push(base + a); };
   if (b) { C[base - 1].nx.push(base); C[base].pv.push(base - 1); }
   if (b < 4) { for (let i = 0; i < 7; i++) une(i, i + 1); une(7, 9); une(4, 8); une(8, 9); for (let i = 9; i < 13; i++) une(i, i + 1); C[base + 8].ata = 1; }
   else for (let i = 0; i < 4; i++) une(i, i + 1);
 });
 const inicio = b => C.findIndex(c => c.b == b);
+/* baraja las casillas de una partida a partir de su número: los dos móviles sacan el mismo tablero */
+let puesto = null;
+function baraja(sem) {
+  if (sem === puesto) return; puesto = sem; let a = sem >>> 0; const al = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  SACO.forEach((saco, b) => {
+    const H = C.filter(c => c.b == b && c.t != 'G' && c.i != 8 && c.li < 0); let L = [...saco];
+    for (let n = 0; n < 60; n++) { for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(al() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } H.forEach((c, i) => c.t = L[i]); if (H.every((c, i) => !(c.t == 'I' && (c.i == 4 || c.i == 0)) && (!i || L[i] != L[i - 1]))) break; }
+    for (const c of C) if (c.b == b) { if (c.li >= 0) c.t = 'L'; if (c.i == 4 && c.t == 'I') c.t = 'M'; }
+  });
+}
+/* dónde se acaba avanzando q pasos (en un cruce salen varias) */
+const destinos = (p, q, c = p.c, ini = 1) => !q || !ini && C[c].t == 'G' && p.g <= C[c].b || !C[c].nx.length ? [c] : [...new Set(C[c].nx.flatMap(n => destinos(p, q - 1, n, 0)))];
 /* orden a lo largo del camino, para saber quién va delante (el atajo cuenta como la mitad del rodeo) */
 const ORDEN = C.map((c, i) => c.ata ? i - 2 : i);
 
@@ -102,9 +120,12 @@ const d6 = () => 1 + Math.floor(azar() * 6), uno = L => L[Math.floor(azar() * L.
 const porPeso = T => { const k = Object.keys(T); let r = azar() * k.reduce((a, i) => a + T[i].w, 0); for (const i of k) if ((r -= T[i].w) < 0) return i; return k[0]; };
 const equipoDe = (b, p) => { const k = Object.keys(EQUIPO).filter(i => EQUIPO[i].b.includes(b) && !p.e.includes(i)); const w = k.filter(i => EQUIPO[i].s == 0 && EQUIPO[i].f > (EQUIPO[p.e[0]]?.f || 0)); return azar() < .38 && w.length ? uno(w) : uno(k.filter(i => EQUIPO[i].s)); };
 
+const calienta = () => { const L = C.map((c, i) => i).filter(i => C[i].b == 2 && C[i].i && !'GH'.includes(C[i].t)), R_ = []; while (R_.length < 4) R_.push(L.splice(Math.floor(azar() * L.length), 1)[0]); return R_; };
+
 function nueva(jug, quien = azar() < .5 ? 0 : 1) {
-  const S = { id: Date.now(), v: 1, r: 1, t: quien, esp: quien, f: 'tirar', q: 0, ju: 0, x: {}, tr: [], c: null, b: null, mi: null, gan: -1, ev: [],
-    p: jug.map(a => ({ n: a.n, k: a.k, j: a.j, c: 0, vi: 0, o: 3, nf: 0, nv: 0, xp: 0, g: 0, he: 0, at: 0, e: ['w0', null, null, null], m: [], es: {} })) };
+  const sem = Math.floor(azar() * 2 ** 31), mis = Object.keys(MISIONES).sort(() => azar() - .5); baraja(sem);
+  const S = { id: Date.now(), sem, la: calienta(), v: 1, r: 1, t: quien, esp: quien, f: 'tirar', q: 0, ju: 0, x: {}, tr: [], c: null, b: null, mi: null, gan: -1, ev: [],
+    p: jug.map((a, i) => ({ ms: { k: mis[i], n: 0 }, n: a.n, k: a.k, j: a.j, c: 0, vi: 0, o: 3, nf: 0, nv: 0, xp: 0, g: 0, he: 0, at: 0, e: ['w0', null, null, null], m: [], es: {} })) };
   for (const p of S.p) { p.vi = vidaMax(p); for (let i = 0; i < (p.j == 2 ? 3 : 1); i++) p.m.push(porPeso(TRUCOS)); }
   S.p[1 - quien].o += 2; // quien sale segundo, algo de ventaja
   return S;
@@ -112,17 +133,23 @@ function nueva(jug, quien = azar() < .5 ? 0 : 1) {
 
 /* ---------- Motor ---------- */
 function act(S0, j, a) {
+  const S = S0 && jugada(S0, j, a); if (!S) return null;
+  for (const [i, p] of S.p.entries()) { const m = p.ms; if (m.ok || S.f == 'fin') continue; if (m.k == 'rico') m.n = p.o; if (m.k == 'moda') m.n = p.e.slice(1).filter(Boolean).length; if (m.n >= MISIONES[m.k].t) { m.ok = 1; p.nf++; p.o += 5; S.ev.push({ e: 'mision', j: i, k: m.k }); } }
+  return S;
+}
+function jugada(S0, j, a) {
   if (!S0 || S0.f == 'fin' || (S0.esp != j && S0.esp != 2)) return null;
-  const S = clon(S0), p = S.p[j], r = S.p[1 - j], ev = S.ev = [], di = (e, o) => ev.push({ ...o, e });
+  baraja(S0.sem); const S = clon(S0), p = S.p[j], r = S.p[1 - j], ev = S.ev = [], di = (e, o) => ev.push({ ...o, e });
   S.v++;
-  const num = q => S.p.indexOf(q);
+  const num = q => S.p.indexOf(q), cuenta = (q, k) => { if (q.ms.k == k) q.ms.n++; };
   const vida = (q, d) => { const n = Math.max(0, Math.min(vidaMax(q), q.vi + d)); if (n != q.vi) di('vida', { j: num(q), d: n - q.vi }); q.vi = n; };
   const oro = (q, d) => { const n = Math.max(0, q.o + d), x = n - q.o; if (x) di('oro', { j: num(q), d: x }); q.o = n; return x; };
   const robaTruco = (q, n = 1) => { for (let i = 0; i < n; i++) { if (q.m.length >= MANO) { oro(q, 2); continue; } const id = porPeso(TRUCOS); q.m.push(id); di('roba', { j: num(q), id }); } };
   const atras = (q, n) => { const ru = [q.c]; while (n-- > 0) { const c = C[q.c]; if (!c.pv.length) break; q.c = c.pv.length > 1 ? c.pv[(q.at >> c.b) & 1] : c.pv[0]; ru.push(q.c); } if (ru.length > 1) di('mueve', { j: num(q), ru, a: 1 }); };
   const tope = q => vidaMax(q) < q.vi && (q.vi = vidaMax(q));
   const pasa = () => {
-    const q = S.p[S.t]; for (const k of ['mal', 'ben', 'mud']) if (q.es[k] && !--q.es[k]) delete q.es[k];
+    const q = S.p[S.t]; if (S.la.includes(q.c)) { di('lava', { j: S.t }); vida(q, -2); if (!q.vi) ko(q); } S.la = calienta();
+    for (const k of ['mal', 'ben', 'mud']) if (q.es[k] && !--q.es[k]) delete q.es[k];
     S.b = S.c = S.mi = null; S.q = 0; S.ju = 0; S.x = {}; S.t = 1 - S.t; S.r += .5; const n = S.p[S.t]; di('turno', { j: S.t });
     if (n.es.sue) { delete n.es.sue; di('duerme', { j: S.t }); return pasa(); }
     S.f = 'tirar'; S.esp = S.t;
@@ -145,14 +172,15 @@ function act(S0, j, a) {
   const cae = q => {
     const c = C[q.c], zona = Math.min(c.b, 3);
     if (c.t == 'G') return q.g <= c.b ? pelea(null, c.b) : pasa();
+    if (c.t == 'I' || c.t == 'L') { const a = c.t == 'L' ? c.li : c.nx[0], ru = [q.c, a]; if (c.t == 'L') q.at &= ~(1 << c.b); q.c = a; di('mueve', { j: num(q), ru, [c.t == 'L' ? 'li' : 'res']: 1 }); return cae(q); }
     if (q.c == S.p[1 - num(q)].c) return mini('duelo');
     if (c.t == 'M') return pelea(uno(Object.keys(BICHOS).filter(i => BICHOS[i].b == zona)));
     if (c.t == 'F') return mini('feria');
     if (c.t == 'H') { di('hoguera', { j: num(q) }); vida(q, 4 + (tiene(q, 'calor') ? 2 : 0)); return pasa(); }
     S.f = 'carta'; S.esp = S.t;
     if (c.t == 'T') S.c = { k: 'eq', id: equipoDe(zona, q) };
-    if (c.t == 'P') S.c = { k: 'tr', id: porPeso(TRUCOS) };
-    if (c.t == 'S') S.c = { k: 'su', id: uno(Object.keys(SUCESOS)) };
+    if (c.t == 'P') { S.c = { k: 'tr', id: porPeso(TRUCOS) }; cuenta(q, 'trucos'); }
+    if (c.t == 'S') { S.c = { k: 'su', id: uno(Object.keys(SUCESOS)) }; }
     if (c.t == '$') tienda(q);
     di('carta', { j: num(q) });
   };
@@ -161,7 +189,7 @@ function act(S0, j, a) {
     while (S.q > 0) {
       const nx = C[p.c].nx; if (!nx.length) break;
       if (nx.length > 1 && S.x.ru == null) { suelta(); S.f = 'ruta'; S.esp = j; return; }
-      const z = nx.length > 1 ? S.x.ru : 0; if (nx.length > 1) { const b = C[p.c].b; p.at = p.at & ~(1 << b) | z << b; delete S.x.ru; }
+      const z = nx.length > 1 ? S.x.ru : 0; if (nx.length > 1) { const b = C[p.c].b; if (z) cuenta(p, 'atajo'); p.at = p.at & ~(1 << b) | z << b; delete S.x.ru; }
       p.c = nx[z]; ru.push(p.c); S.q--;
       const t = S.tr.findIndex(t => t[0] == p.c && t[1] != j && !tiene(p, 'sigilo')); if (t >= 0) { S.tr.splice(t, 1); bum = 1; break; }
       if (C[p.c].t == 'G' && p.g <= C[p.c].b) break;
@@ -189,7 +217,7 @@ function act(S0, j, a) {
     if (k == 'truco') {
       const id = p.m[x], T = TRUCOS[id]; if (!T || !'pa'.includes(T.m) || S.ju >= (p.j == 2 ? 2 : 1) || p.es.mud) return null;
       if (id == 'dado' && !(y >= 1 && y <= 6)) return null;
-      p.m.splice(x, 1); S.ju++; di('truco', { j, id });
+      p.m.splice(x, 1); S.ju++; if (T.m == 'p') cuenta(p, 'puteo'); di('truco', { j, id });
       if (T.m == 'p') {
         const e = r.m.indexOf('espejo');
         if (e >= 0) { r.m.splice(e, 1); di('espejo', { j: 1 - j }); puteo(r, p, id); if (id == 'sueno' && p.es.sue) { delete p.es.sue; di('duerme', { j }); pasa(); } } else puteo(p, r, id);
@@ -200,11 +228,13 @@ function act(S0, j, a) {
     if (k == 'tira') {
       if (C[p.c].t == 'G' && p.g <= C[p.c].b) { S.x = {}; cae(p); return S; } // delante de un guardián no se tira: se pelea
       const ds = S.x.fi ? [S.x.fi] : [d6()]; if (S.x.d2) ds.push(d6()); let n = ds.reduce((a, b) => a + b); const mas = tiene(p, 'mov') ? 1 : 0; n += mas;
-      const zar = p.es.zar; if (zar) { n = Math.min(n, 2); delete p.es.zar; } di('dado', { j, ds, n, mas, zar }); S.x = {}; S.q = n;
+      const zar = p.es.zar; if (zar) { n = Math.min(n, 2); delete p.es.zar; } di('dado', { j, ds, n, mas, zar }); S.x = {}; S.q = n; for (const d of ds) if (d == 6) cuenta(p, 'seis');
+      if (!zar && p.o >= PASO && destinos(p, n).join() != destinos(p, n + 1).join()) { S.f = 'ajuste'; S.esp = j; return S; }
       anda(); return S;
     }
-    if (k == 'descansa') { di('hoguera', { j }); vida(p, 3 + (tiene(p, 'calor') ? 2 : 0)); pasa(); return S; }
+    if (k == 'descansa') { di('hoguera', { j }); vida(p, 3 + (tiene(p, 'calor') ? 2 : 0) + (C[p.c].b ? 0 : 2)); pasa(); return S; }
   }
+  if (S.f == 'ajuste' && (k == 'mas' || k == 'anda')) { if (k == 'mas') { oro(p, -PASO); S.q++; } anda(); return S; }
   if (S.f == 'ruta' && k == 'ruta' && (x == 0 || x == 1)) { S.x.ru = x; anda(); return S; }
   if (S.f == 'carta') {
     const c = S.c;
@@ -227,7 +257,7 @@ function act(S0, j, a) {
   if (S.f == 'tienda') {
     if (k == 'sale') { pasa(); return S; }
     const o = S.c.of[x]; if (k != 'compra' || !o || o[2] > p.o || o[0] == 'tr' && p.m.length >= MANO) return null;
-    oro(p, -o[2]); S.c.of[x] = null; if (o[0] == 'eq') ponte(p, o[1]); if (o[0] == 'tr') { p.m.push(o[1]); di('roba', { j, id: o[1] }); } if (o[0] == 'vi') vida(p, 4); return S;
+    oro(p, -o[2]); S.c.of[x] = null; cuenta(p, 'compra'); if (o[0] == 'eq') ponte(p, o[1]); if (o[0] == 'tr') { p.m.push(o[1]); di('roba', { j, id: o[1] }); } if (o[0] == 'vi') vida(p, 4); return S;
   }
   if (S.f == 'pre') {
     if (k == 'animo' || k == 'gafe') { const i = p.m.indexOf(k); if (i < 0) return null; p.m.splice(i, 1); if (k == 'animo') S.b.bf += 3; else S.b.gaf = 1; di('truco', { j, id: k }); } else if (k != 'pasa') return null;
@@ -237,7 +267,7 @@ function act(S0, j, a) {
     const b = S.b;
     if (k == 'queso') { const i = p.m.indexOf('queso'); if (i < 0) return null; p.m.splice(i, 1); b.bj += 3; di('truco', { j, id: 'queso' }); return S; }
     const vence = () => {
-      di('gana', { j }); p.xp += b.g >= 0 ? 2 : 1;
+      di('gana', { j }); p.xp += b.g >= 0 ? 2 : 1; if (b.g < 0) cuenta(p, 'caza');
       if (b.g == 4) { S.f = 'fin'; S.gan = j; S.esp = -1; S.b = null; di('fin', { j }); return S; }
       oro(p, 2 + C[p.c].b + (b.g >= 0 ? 2 : 0) + (tiene(p, 'rico') ? 2 : 0) + C[p.c].ata * 2);
       if (b.g >= 0) { p.g = b.g + 1; p.he = 0; robaTruco(p); vida(p, 2); }
@@ -259,7 +289,7 @@ function act(S0, j, a) {
   if (S.f == 'nivel') { if (k != 'sube' || x != 0 && x != 1) return null; if (x) { p.nv += 2; vida(p, 4); } else p.nf++; di('sube', { j, x }); if (!nivel()) pasa(); return S; }
   if (S.f == 'mini' && k == 'mini') {
     if (S.mi.pt[j] != null) return null; S.mi.pt[j] = Math.max(0, Math.min(100, Math.round(+x) || 0)); const [u, w] = S.mi.pt; if (u == null || w == null) return S;
-    const ga = u == w ? -1 : u > w ? 0 : 1, du = S.mi.por == 'duelo'; di('minifin', { pt: [u, w], ga, por: S.mi.por });
+    const ga = u == w ? -1 : u > w ? 0 : 1, du = S.mi.por == 'duelo'; di('minifin', { pt: [u, w], ga, por: S.mi.por }); if (ga >= 0) cuenta(S.p[ga], 'feria');
     if (ga < 0) for (const q of S.p) oro(q, 2); else if (du) { const d = S.p[1 - ga]; oro(S.p[ga], -oro(d, -3)); atras(d, 2); } else { oro(S.p[ga], 4); robaTruco(S.p[ga]); oro(S.p[1 - ga], 1); }
     S.esp = S.t; pasa(); return S;
   }
@@ -268,8 +298,10 @@ function act(S0, j, a) {
 
 /* ---------- La máquina: sensata, no genial. También juega las simulaciones ---------- */
 function bot(S, j) {
-  const p = S.p[j], r = S.p[1 - j], hay = i => p.m.indexOf(i), prox = BIOMAS[p.g]?.g;
+  baraja(S.sem); const p = S.p[j], r = S.p[1 - j], hay = i => p.m.indexOf(i), prox = BIOMAS[p.g]?.g;
   if (S.f == 'pre') return azar() < .8 ? [hay('animo') >= 0 ? 'animo' : 'gafe'] : ['pasa'];
+  const vale = c => { const t = C[c].t; return (S.la.includes(c) ? -3 : 0) + (t == 'I' ? vale(C[c].nx[0]) : t == 'L' ? (C[c].li > c ? 3 : -2) : { T: 3, P: 2, S: 1, $: p.o > 8 ? 3 : 0, H: (vidaMax(p) - p.vi) / 2, F: 1.5, M: p.vi > 3 ? 1.5 : -2, G: fuerza(p) >= (prox?.f || 0) - 1 && p.vi > 4 ? 4 : -3 }[t]); }, media = L => L.reduce((a, c) => a + vale(c), 0) / L.length;
+  if (S.f == 'ajuste') return [media(destinos(p, S.q + 1)) - media(destinos(p, S.q)) > 2 ? 'mas' : 'anda'];
   if (S.f == 'ruta') return ['ruta', p.vi >= 4 && fuerza(p) >= (prox?.f || 0) - 1 ? 1 : 0];
   if (S.f == 'nivel') return ['sube', vidaMax(p) < 8 ? 1 : azar() < .75 ? 0 : 1];
   if (S.f == 'mini') return ['mini', 35 + azar() * 50];
@@ -288,6 +320,6 @@ function bot(S, j) {
   }
   const g = C.findIndex(c => c.t == 'G' && c.b == p.g), cerca = ORDEN[g] - ORDEN[p.c] <= 6; return [p.vi <= (cerca ? vidaMax(p) * .55 : 2) ? 'descansa' : 'tira'];
 }
-const API = { MINIS, BIOMAS, BICHOS, EQUIPO, EFECTOS, TRUCOS, SUCESOS, OFICIOS, C, ALTO, ORDEN, MANO, PARA_NIVEL, nueva, act, bot, fuerza, vidaMax, fuerzaBicho, tiene, inicio };
+const API = { MISIONES, PASO, baraja, destinos, MINIS, BIOMAS, BICHOS, EQUIPO, EFECTOS, TRUCOS, SUCESOS, OFICIOS, C, ALTO, ORDEN, MANO, PARA_NIVEL, nueva, act, bot, fuerza, vidaMax, fuerzaBicho, tiene, inicio };
 if (typeof module != 'undefined') module.exports = API; else window.MOTOR = API;
 })();
